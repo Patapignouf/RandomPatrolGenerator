@@ -192,7 +192,8 @@ itemEngineerList_2035_PataCompany = [
 	"ATMine_Range_Mag",
 	"ClaymoreDirectionalMine_Remote_Mag",
 	"APERSBoundingMine_Range_Mag",
-	"APERSMine_Range_Mag"
+	"APERSMine_Range_Mag",
+	"ACE_HuntIR_monitor"
 ];
 	
 itemMedicList_2035_PataCompany = [
