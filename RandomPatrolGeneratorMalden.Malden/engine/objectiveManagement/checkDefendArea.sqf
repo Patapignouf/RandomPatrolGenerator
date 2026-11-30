@@ -220,6 +220,11 @@ if (_thisFOBCheck) then
 	_missionFOBRegistry = _missionFOBRegistry - [getPos _thisTrigger];
 	missionNameSpace setVariable ["RPG_OPFORFobList", _missionFOBRegistry];
 
+	//Save Airbase on airBase tracker
+	_missionFOBRegistry = missionNameSpace getVariable ["RPG_OPFORAirBaseList",[]];
+	_missionFOBRegistry = _missionFOBRegistry - [getPos _thisTrigger];
+	missionNameSpace setVariable ["RPG_OPFORAirBaseList", _missionFOBRegistry];
+
 	//Give 25 XP for FOB clearing
 	[{[25, "RPG_ranking_objective_complete"] call doUpdateRank}] remoteExec ["call", 0];
 

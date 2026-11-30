@@ -1,49 +1,56 @@
 generateFOB = compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateOpforFOB.sqf";
 generateDestroyer = compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateDestroyer.sqf";
-
+generateAirBase = compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateOpforAirBase.sqf";
 
 doGenerateFOBOrDestroyer = {
     params [["_center", []]];
 
-	//50% chance to generate destroyer or FOB
-	if (random 100 <50) then 
-	{
-		_destroyerProb = 100;
-		if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 1) then 
-		{
-			_destroyerProb = 50; 
-		};
-		if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 2) then 
-		{
-			_destroyerProb = 0; 
-		};
+    //Manage direct choice without random
+    if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 0) exitWith { [_center] call generateFOB; };
+    if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 2)  exitWith { [] call generateDestroyerOnMission; };
+    if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 3)  exitWith { [] call generateAirBase; };
 
-		if (random 100 < (0+_destroyerProb)) then 
-		{
-            //Deploy opfor FOB around objective or not (defined by center)
-            if (count _center == 0) then 
-            {
-			    [] call generateFOB;
-            } else {
-			    [_center] call generateFOB;
-            };
+    //Process FOB type balancing
 
-		} else 
-		{
-			//Add opfor destroyer
-			_resultSearchLoc =  [] call searchLocationWithWaterDepth;
-			if (_resultSearchLoc#1) then 
-			{
-				_pos = _resultSearchLoc#0;
-				if (400 < initBlueforLocation distance _pos) then //Spawn at least at 400m from blufor
-				{
-					[_pos] call generateDestroyer;
-				};
-			};
-		};	
-	};
+    //75% Chance to spawn ground FOB
+    if (random 100 < 75) then 
+    {
+        //Deploy opfor FOB around objective or not (defined by center)
+        if (count _center == 0) then 
+        {
+            [] call generateFOB;
+        } else {
+            [_center] call generateFOB;
+        };
+    };
+
+    //50% Chance to spawn destroyer
+    if (random 100 < 50) then 
+    {
+        //Add opfor destroyer
+        [] call generateDestroyerOnMission;
+    };
+
+    //BETA TEST Airbase 75%
+    if (random 100 < 75) then 
+    {
+        [] call generateAirBase;
+    };
 };
 
+generateDestroyerOnMission = {
+
+    //Add opfor destroyer
+    _resultSearchLoc =  [] call searchLocationWithWaterDepth;
+    if (_resultSearchLoc#1) then 
+    {
+        _pos = _resultSearchLoc#0;
+        if (400 < initBlueforLocation distance _pos) then //Spawn at least at 400m from blufor
+        {
+            [_pos] call generateDestroyer;
+        };
+    };
+};
 
 
 generateFortifyArea = {
@@ -1552,7 +1559,7 @@ destroyerBalisticMissileManager = {
 		if (_enemyCount < 3) then {
 			// Flag loop to stop immediately
 			_keepRunning = false;
-			[{["STR_RPG_HC_NAME", "RPG_DESTROYER_CLEAR", mapGridPosition initBlueforLocation] call doDialog}] remoteExec ["call", blufor];
+            [[initBlueforLocation], {params ["initBlueforLocation"]; ["STR_RPG_HC_NAME", "RPG_DESTROYER_CLEAR", mapGridPosition (initBlueforLocation)] call doDialog}] remoteExec ["spawn", blufor]; 
 
 		} else {
 			private _playerCount = { (isPlayer _x) && {alive _x} } count _unitsInTrigger;
@@ -1560,7 +1567,7 @@ destroyerBalisticMissileManager = {
 			if (_playerCount == 0) then {
 				private _selectedLuckyPlayerPos = getPos (selectRandom (allPlayers select {side _x == blufor}));
 				[_centerPos, _selectedLuckyPlayerPos] call doBalisticMissile;
-				[{["STR_RPG_HC_NAME", "RPG_DESTROYER_MISSILE_INCO", mapGridPosition _selectedLuckyPlayerPos] call doDialog}] remoteExec ["call", blufor];
+                [[_selectedLuckyPlayerPos], {params ["_selectedLuckyPlayerPos"]; ["STR_RPG_HC_NAME", "RPG_DESTROYER_MISSILE_INCO", mapGridPosition (_selectedLuckyPlayerPos)] call doDialog}] remoteExec ["spawn", blufor]; 
 
 				//systemChat format ["DEBUG: %1 enemies present, 0 players. Executing doAction...", _enemyCount];
 				
@@ -1763,7 +1770,7 @@ checkOpforUnitInCombatAround = {
         alive _x &&
         {!isPlayer _x} &&
         {side _x isEqualTo east} &&
-        {combatBehaviour _x isEqualTo "COMBAT"}
+        {combatBehaviour (group _x) isEqualTo "COMBAT"}
     } count _unitsInArea;
 
     _combatCount

@@ -855,6 +855,17 @@
                 <Chinese>敌方增援正前往%1，做好准备</Chinese>
                 <Japanese>オプフォーの増援が%1に向かっています。準備してください</Japanese>
             </Key>
+            <Key ID="STR_RPG_HC_ENEMY_AIR_REINFORCEMENT">
+                <Original>Enemy reinforcements are coming by air at %1, be ready</Original>
+                <English>Enemy reinforcements are coming by air at %1, be ready</English>
+                <French>Des renforts ennemis viennent par voie aérienne en %1, soyez prêts</French>
+                <Spanish>Llegan refuerzos enemigos por aire en %1, estad preparados</Spanish>
+                <German>Feindliche Verstärkung kommt auf dem Luftweg bei %1 an, seid bereit</German>
+                <Italian>Arrivano rinforzi nemici via aerea a %1, preparatevi</Italian>
+                <Russian>Вражеское подкрепление прибывает по воздуху в %1, будьте готовы</Russian>
+                <Chinese>敌方增援正通过空中前往 %1，做好准备</Chinese>
+                <Japanese>敵の増援が %1 に空路で向かっています。準備してください</Japanese>
+            </Key>
             <Key ID="STR_RPG_HC_ENEMY_REINFORCEMENT_FROM_FOB">
                     <Original>A wave of enemy reinforcements is incoming from a FOB and heading toward coordinates %1</Original>
                     <English>A wave of enemy reinforcements is incoming from a FOB and heading toward coordinates %1</English>

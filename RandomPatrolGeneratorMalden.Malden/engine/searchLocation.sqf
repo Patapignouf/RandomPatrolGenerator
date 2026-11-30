@@ -439,3 +439,172 @@ getEdgePoints = {
 
     _result
 };
+
+
+/*
+	Function: getAirbaseLocation
+	Locality: run on the SERVER (uses allPlayers + a server-side registry)
+
+	Description:
+		Picks a random location suitable for an air base. Two kinds of
+		locations are considered:
+			1) AIRPORT : any airport defined in the map config (primary or secondary).
+			2) FLAT    : a large, flat, empty, dry area found by random sampling.
+		Every returned location is stored in a registry, so the same place
+		(or a place closer than _minSpacing to a previous one) is never
+		proposed twice.
+
+	Parameters:
+		0: NUMBER - (optional) Radius of the flat/empty area required, in meters.
+					Default: 60
+		1: NUMBER - (optional) Minimum distance between two registered locations, in meters.
+					Default: 1500
+		2: NUMBER - (optional) Probability (0..1) to prefer an airport when one is still available.
+					Default: 0.5
+		3: NUMBER - (optional) Max number of random samples when searching a flat area.
+					Default: 300
+		4: NUMBER - (optional) Minimum distance to any player, in meters.
+					Default: 800
+
+	Returns:
+		ARRAY - Selected position [x, y, 0], or [] if nothing suitable was found.
+
+	Side effects:
+		missionNamespace "AB_usedAirbaseLocations" : registry (array of positions)
+		missionNamespace "AB_lastAirbaseType"      : "AIRPORT" or "FLAT" (type of the last result)
+
+	Notes:
+		- For airports, the returned position is the ILS position defined in the
+		map config (roughly the runway threshold), not the middle of the airfield.
+		- Use AB_lastAirbaseType to decide whether it makes sense to spawn a FOB
+		there (you probably don't want to build a FOB on top of an airport).
+
+	Example:
+		private _pos = [] call getAirbaseLocation;
+		private _pos = [80, 2000, 0.3] call getAirbaseLocation;
+*/
+getAirbaseLocation = {
+	params [
+		["_flatRadius",     60,   [0]],
+		["_minSpacing",     1500, [0]],
+		["_airportChance",  0.5,  [0]],
+		["_maxTries",       300,  [0]],
+		["_minPlayerDist",  800,  [0]]
+	];
+
+	// Registry variables (kept in missionNamespace so they survive between calls)
+	private _registryVar = "AB_usedAirbaseLocations";
+	private _registry    = missionNamespace getVariable [_registryVar, []];
+
+	// ---------------------------------------------------------------------------
+	// Helper: returns true if _pos is farther than _spacing from every registered location
+	// ---------------------------------------------------------------------------
+	private _fnc_isFree = {
+		params ["_pos", "_registry", "_spacing"];
+		(_registry findIf { (_x distance2D _pos) < _spacing }) == -1
+	};
+
+	// ---------------------------------------------------------------------------
+	// Helper: reads every airport (primary + secondary) from the map config
+	// ---------------------------------------------------------------------------
+	private _fnc_getAirports = {
+		private _world = configFile >> "CfgWorlds" >> worldName;
+		private _list  = [];
+
+		// Primary airport
+		private _ils = getArray (_world >> "ilsPosition");
+		if (count _ils >= 2 && { !(_ils isEqualTo [0, 0]) }) then {
+			_list pushBack [_ils select 0, _ils select 1, 0];
+		};
+
+		// Secondary airports
+		private _secondary = _world >> "SecondaryAirports";
+		for "_i" from 0 to ((count _secondary) - 1) do {
+			private _cfg = _secondary select _i;
+			if (isClass _cfg) then {
+				private _p = getArray (_cfg >> "ilsPosition");
+				if (count _p >= 2 && { !(_p isEqualTo [0, 0]) }) then {
+					_list pushBack [_p select 0, _p select 1, 0];
+				};
+			};
+		};
+
+		_list
+	};
+
+	// Airports that are still available (not registered, not next to a player)
+	// (_x is shadowed inside findIf, so the airport is stored in a local variable first)
+	private _freeAirports = (call _fnc_getAirports) select {
+		private _airport = _x;
+		([_airport, _registry, _minSpacing] call _fnc_isFree)
+		&& { (allPlayers findIf { (_x distance2D _airport) < _minPlayerDist }) == -1 }
+	};
+
+	private _selected = [];
+	private _type     = "";
+
+	// ---------------------------------------------------------------------------
+	// 1) Try an airport first (according to _airportChance)
+	// ---------------------------------------------------------------------------
+	if ((count _freeAirports) > 0 && { random 1 < _airportChance }) then {
+		_selected = selectRandom _freeAirports;
+		_type     = "AIRPORT";
+	};
+
+	// ---------------------------------------------------------------------------
+	// 2) Otherwise search a big flat empty area by random sampling
+	// ---------------------------------------------------------------------------
+	if (_selected isEqualTo []) then {
+		private _margin = _flatRadius + 200;               // stay away from map borders
+		private _range  = worldSize - (2 * _margin);
+
+		if (_range > 0) then {
+			for "_i" from 1 to _maxTries do {
+				private _p = [_margin + random _range, _margin + random _range, 0];
+
+				private _ok = !(surfaceIsWater _p)
+					// not too close to a previous location
+					&& { [_p, _registry, _minSpacing] call _fnc_isFree }
+					// not next to a player
+					&& { (allPlayers findIf { (_x distance2D _p) < _minPlayerDist }) == -1 }
+					// flat and free of objects (max gradient 0.1, no water)
+					&& { (count (_p isFlatEmpty [_flatRadius, -1, 0.1, _flatRadius / 2, 0, false, objNull])) > 0 }
+					// no buildings / power lines / walls around
+					&& { (count (nearestTerrainObjects [_p, ["BUILDING", "HOUSE", "POWER LINES", "WALL", "FENCE"], _flatRadius + 20, false])) == 0 };
+
+				// exitWith at loop-body level -> leaves the for loop
+				if (_ok) exitWith {
+					_selected = _p;
+					_type     = "FLAT";
+				};
+			};
+		};
+	};
+
+	// ---------------------------------------------------------------------------
+	// 3) Fallback: flat search failed -> use an airport if one is left
+	// ---------------------------------------------------------------------------
+	if (_selected isEqualTo [] && { (count _freeAirports) > 0 }) then {
+		_selected = selectRandom _freeAirports;
+		_type     = "AIRPORT";
+	};
+
+	// Nothing found at all
+	if (_selected isEqualTo []) exitWith {
+		diag_log "[AB_fnc_findAirbaseLocation] No suitable location found.";
+		[]
+	};
+
+	// ---------------------------------------------------------------------------
+	// Register the location so it is never proposed again
+	// ---------------------------------------------------------------------------
+	_registry pushBack _selected;
+	missionNamespace setVariable [_registryVar, _registry];
+	missionNamespace setVariable ["AB_lastAirbaseType", _type];
+
+	diag_log format ["[AB_fnc_findAirbaseLocation] %1 selected at %2", _type, _selected];
+
+	// Return value
+	_selected
+
+};

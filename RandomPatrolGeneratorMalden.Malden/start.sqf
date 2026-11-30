@@ -1079,38 +1079,18 @@ if (missionNameSpace getVariable ["enableOpforBMShop",1] == 1) then
 	[["RPG_GUI_GENERAL_BM_SHOP", (getPosATL _unitBM) vectorAdd [0,0,((getPos _unitBM)#2)+3],"\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa" , [0,0,1,1]], 'GUI\3DNames\3DNames.sqf'] remoteExec ['BIS_fnc_execVM', 0, true];
 };
 
-
-for [{_i = 0}, {_i < missionLength}, {_i = _i + 1}] do //Peut être optimisé
+if ((missionNameSpace getVariable ["campaignExtended", 0] == 0) || !enableCampaignMode) then 
 {
-	if (random 100 <75) then 
-	{	
-		_destroyerProb = 100;
-		if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 1) then 
-		{
-			_destroyerProb = 50; 
-		};
-		if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 2) then 
-		{
-			_destroyerProb = 0; 
-		};
-
-		if (random 100 < (0+_destroyerProb)) then 
-		{
-			[] execVM 'enemyManagement\generationEngine\generateOpforFOB.sqf';
-
-		} else 
-		{
-			//Add opfor destroyer
-			_resultSearchLoc =  [] call searchLocationWithWaterDepth;
-			if (_resultSearchLoc#1) then 
+	for [{_i = 0}, {_i < missionLength}, {_i = _i + 1}] do //Peut être optimisé
+	{
+		if (random 100 <75) then 
+		{	
+			//Spawn FOB on mission
+			[] spawn 
 			{
-				_pos = _resultSearchLoc#0;
-				if (400 < initBlueforLocation distance _pos) then //Spawn at least at 400m from blufor
-				{
-					[_pos] execVM 'enemyManagement\generationEngine\generateDestroyer.sqf';
-				};
+				[initCityLocation] call doGenerateFOBOrDestroyer;
 			};
-		};	
+		};
 	};
 };
 

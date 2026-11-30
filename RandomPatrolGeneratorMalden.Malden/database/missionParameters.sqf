@@ -937,8 +937,9 @@ enableDestroyerFOBParam =
 [
 	[	
 		[0, "Only FOB"],
-		[1, "FOB or Destroyer (default)"],
-		[2, "Only Destroyer"]
+		[1, "FOB, AirBase or Destroyer (default)"],
+		[2, "Only Destroyer"],
+		[3, "Only AirBase"]
 	],
 	"Opfor Destroyers or FOB",
 	1,

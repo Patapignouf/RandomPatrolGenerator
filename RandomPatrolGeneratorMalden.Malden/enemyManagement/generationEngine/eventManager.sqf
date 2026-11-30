@@ -41,32 +41,93 @@ while {sleep 600; true} do
 			{
 				params ["_harassAvailable"];
 				
+				//Check air support
+				private _thisAvailableOpforFixedWingTransport = baseEnemyFixedWingTransport;
+    			private _thisAvailableOpforUnarmedChopperVehicle = baseEnemyUnarmedChopperGroup ;
+				private _thisAvailableOpforArmedChopperVehicle = baseEnemyArmedChopperGroup;
+				_isGroundOnly = false;
+				if ((count _thisAvailableOpforFixedWingTransport == 0) && (count _thisAvailableOpforUnarmedChopperVehicle == 0)) then 
+				{
+					_isGroundOnly = true;
+				};				
+
 				//Begin harass
 				private _missionFOBRegistry = missionNameSpace getVariable ["RPG_OPFORFobList",[]];
-				private _closestResult = [_missionFOBRegistry] call fnc_findClosestPlayerPoint;
-				private _distance = _closestResult#2;
-				private _FOBLocation = _closestResult#0;
-				private _positionToAttack = getPos (_closestResult#1);
+				private _missionAirBaseRegistry = missionNameSpace getVariable ["RPG_OPFORAirBaseList",[]];
+				private _thingsHappens = true;
+
+				if (count _missionAirBaseRegistry == 0) then 
+				{
+					_isGroundOnly = true;
+				};
+
+				//50% Air 50% Ground
+				if ((random 100 <50) || (_isGroundOnly)) then 
+				{
+					private _closestResult = [_missionFOBRegistry] call fnc_findClosestPlayerPoint;
+					private _distance = _closestResult#2;
+					private _FOBLocation = _closestResult#0;
+					private _positionToAttack = getPos (_closestResult#1);
+
+					//Not distance too close or too long
+					if (_distance == -1) exitWith {_thingsHappens = false;};
+					if (_distance < 250) exitWith {_thingsHappens = false;};
+					if (_distance > 3000) exitWith {_thingsHappens = false;};
+
+					private _numberOfOpforInCombat = [_closestResult#1] call checkOpforUnitInCombatAround;
+					if (_numberOfOpforInCombat < 3) exitWith {_thingsHappens = false;}; 
+
+					//Have to generate enemy wave
+					[_positionToAttack, _FOBLocation] call doGenerateHarassWithVehicleFromFOB;
+
+					//Alert players 75% chance
+					if (random 100>25) then 
+					{
+						[[_positionToAttack], {params ["_positionToAttack"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_ENEMY_REINFORCEMENT_FROM_FOB", mapGridPosition (_positionToAttack)] call doDialog}] remoteExec ["spawn", 0]; 
+					};
+				} else 
+				{
+					private _luckyPlayer = selectRandom allPlayers;					
+					private _numberOfOpforInCombat = [_luckyPlayer] call checkOpforUnitInCombatAround;
+					if (_numberOfOpforInCombat < 3) exitWith {_thingsHappens = false;};  // Player not detected
+					_positionToAttack = getPos _luckyPlayer;
+					_thingsHappens = false;
+					
+					//Chopper reinforcement 50%
+					if (count _thisAvailableOpforUnarmedChopperVehicle != 0 &&  random 100 < 50) then 
+					{
+						[_positionToAttack] call doGenerateHarassWithChopper;
+						_thingsHappens = true;
+					};
 
 
-				//Not distance too close or too long
-				if (_distance == -1) exitWith {};
-				if (_distance < 250) exitWith {};
-				if (_distance > 3000) exitWith {};
+					//Attack chopper reinforcement 25%
+					if (missionNamespace getVariable ["enableArmedAicraft", false] && (count _thisAvailableOpforArmedChopperVehicle != 0 &&  random 100 < 25)) then 
+					{
+						[_positionToAttack] call generateChopperHarass;
+						_thingsHappens = true;
+					};
 
-				private _numberOfOpforInCombat = [_closestResult#1] call checkOpforUnitInCombatAround;
-				if (_numberOfOpforInCombat < 3) exitWith {}; 
+					//Chopper reinforcement 33%
+					diag_log format ["Harass start on position %1", _positionToAttack];
+					if (random 100 < 33) then 
+					{
+						[_positionToAttack] call doGenerateHarassWithChopperOrPlane;
+						_thingsHappens = true;
+					};
 
-				//Have to generate enemy wave
+					//Alert players 25%
+					if (random 100>75 && _thingsHappens) then 
+					{
+						[[_positionToAttack], {params ["_positionToAttack"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_ENEMY_AIR_REINFORCEMENT", mapGridPosition (_positionToAttack)] call doDialog}] remoteExec ["spawn", 0]; 
+					};
+				};
+
+				if (!_thingsHappens) exitWith {_thingsHappens = false;};
+
+				//Tag harass 
 				isHarassCurrentlyActive = true;
 				missionNameSpace setVariable ["numberOfHarassAvailable", _harassAvailable-1, true]; //Reduce harass counter
-				[_positionToAttack, _FOBLocation] call doGenerateHarassWithVehicleFromFOB;
-
-				//Alert players 75% chance
-				if (random 100>25) then 
-				{
-					[[_positionToAttack], {params ["_positionToAttack"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_ENEMY_REINFORCEMENT_FROM_FOB", mapGridPosition (_positionToAttack)] call doDialog}] remoteExec ["spawn", 0]; 
-				};
 
 				//Wait according to mission settings
 				switch (missionNamespace getVariable ["opforReinforcement", 1])  do

@@ -59,18 +59,6 @@ if (isServer) then
 
 			if (!([positionToAttack, [0,0,0]] call BIS_fnc_areEqual)) then 
 			{
-				//Alert players 25%
-				if (random 100>75) then 
-				{
-					[[positionToAttack], {params ["_positionToAttack"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_ENEMY_REINFORCEMENT", mapGridPosition (_positionToAttack)] call doDialog}] remoteExec ["spawn", 0]; 
-				};
-				
-				//Chopper reinforcement 50%
-				if (count _thisAvailableOpforUnarmedChopperVehicle != 0 &&  random 100 < 50) then 
-				{
-					[positionToAttack] call doGenerateHarassWithChopper;
-				};
-
 
 				//Check if there is a player in a plane then generate enemy plane
 				[positionToAttack] call generatePlaneHarass;
@@ -82,18 +70,6 @@ if (isServer) then
 					[positionToAttack] call generateChopperHarass;
 				};
 
-				AvalaibleInitAttackPositions = [];
-				AvalaibleInitAttackPositions = [positionToAttack, 1200, 2000, _thisDifficulty] call getListOfPositionsAroundTarget;
-
-				//Chopper reinforcement 33%
-				diag_log format ["Harass start on position %1", positionToAttack];
-				if (count _thisAvailableOpforUnarmedChopperVehicle != 0 &&  random 100 < 33) then 
-				{
-					[positionToAttack] call doGenerateHarassWithChopperOrPlane;
-				} else 
-				{
-					//[positionToAttack] call doGenerateHarassWithVehicle;
-				};
 
 				switch (missionNamespace getVariable ["opforReinforcement", 1])  do
 				{

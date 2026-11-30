@@ -119,7 +119,7 @@ _boxPossibleSpawn = [
 
 //Ammo cache 
 _AmmoCachePos = [-0.926269,41.6359,10];
-_AmmoCacheObject = createVehicle [selectRandom ["Box_FIA_Wps_F"], [0,0,0], [], 0, "CAN_COLLIDE"];
+private _AmmoCacheObject = createVehicle [selectRandom ["Box_FIA_Wps_F"], [0,0,0], [], 0, "CAN_COLLIDE"];
 _AmmoCacheObject attachTo [_ship, _AmmoCachePos];
 _AmmoCacheObject setDir _boatDir;
 _mustGenerateShop = (missionNameSpace getVariable ["enableOpforWeaponShop",1] == 2);
