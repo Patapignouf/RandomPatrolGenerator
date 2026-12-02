@@ -59,6 +59,15 @@ if (playerSide == blufor && !([_tentLocation, [0,0,0]] call BIS_fnc_areEqual)) t
     _poiList pushBack ["", _tentLocation, "colorBLUFOR", true];
 };
 
+//Add HQ vehicle to respawn list 
+if (! isNil "bluforMobileHQ") then 
+{
+    if (! isNull bluforMobileHQ) then 
+    {
+        _poiList pushBack ["HQ Vehicle", getPos bluforMobileHQ, "colorBLUFOR", true];
+    };
+};
+
 //Add other groups tent as spawn point
 {
     _groupTentLocation = missionNamespace getVariable [format ['bluforPositionAdvancedRespawn%1', str (_x)], [0,0,0]];
