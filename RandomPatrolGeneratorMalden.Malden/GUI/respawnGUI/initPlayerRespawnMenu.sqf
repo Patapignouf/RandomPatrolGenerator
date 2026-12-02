@@ -279,7 +279,7 @@ if (missionNameSpace getVariable ["respawnOnOtherPlayers", 1] == 1) then
 			_display = ctrlParent _ctrl;
 			_display closeDisplay 1;
 		}];
-	} foreach ((allPlayers - [player]) select {alive _x && side _x isEqualTo (side player) && !(_x getVariable ["isInRespawnMenu",false])}) ;
+	} foreach (((units (group player)) - [player]) select {isPlayer _x && alive _x && side _x isEqualTo (side player) && !(_x getVariable ["isInRespawnMenu",false])}) ;
 };
 
 
