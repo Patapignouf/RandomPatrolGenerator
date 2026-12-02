@@ -1,6 +1,9 @@
 //New Event Manager hop this will handle more BIS_fnc_setCuratorAttributes
 //First it will generate supply drop 
 
+
+generateDropBox = compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateDropBox.sqf";
+
 _isDropAllowed = missionNameSpace getVariable ["enableEventSupplyDrop", 1];
 isDropCurrentlyActive = false;
 _harassAvailable = missionNameSpace getVariable ["numberOfHarassAvailable", 0];
@@ -21,9 +24,16 @@ while {sleep 600; true} do
 
 			//Generate drop box (si de objective)
 			//_randomPositionOnLand = [nil, ["water"]] call BIS_fnc_randomPos; //Full random
-			_playerPos = getPos (selectRandom allPlayers);
-			_randomPositionOnLand = [[_playerPos, 4000], [[_playerPos, 1500], "water"]] call BIS_fnc_randomPos;
-			[_randomPositionOnLand] spawn compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateDropBox.sqf";
+			private _playerPos = getPos (selectRandom allPlayers);
+			_randomPositionOnLand = [[_playerPos, 3000], [[_playerPos, 1500], "water"]] call BIS_fnc_randomPos;
+			[_randomPositionOnLand] call generateDropBox;
+
+			//Debug only
+			// _name = format ["DropBox%1", random 5000];
+			// _pos = _randomPositionOnLand;
+			// createMarkerLocal [_name, _pos];
+			// _name setMarkerTypeLocal  "selector_selectedMission";
+			// _name setMarkerTextLocal  _name;
 
 			//Reset supply objective
 			sleep 3600;
