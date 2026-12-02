@@ -219,7 +219,11 @@ backPackList_2035_PataCompany = [
 	"B_Carryall_mcamo",
 	"B_RadioBag_01_mtp_F",
 	"B_Kitbag_desert_lxWS",
-	"I_shield_backpack_lxWS"
+	"I_shield_backpack_lxWS",
+	"B_Bergen_mcamo_F",
+	"B_Bergen_tna_F",
+	"B_Bergen_eaf_F",
+	"B_Bergen_wdl_F"
 ];
 
 
