@@ -145,7 +145,7 @@ class DialogSetupParams
         class RscText_6012: RscText
         {
             idc = 6012;
-            text = "Ironman mode";
+            text = "Ironman mode (WIP)";
             x = 0.23 * safezoneW + safezoneX;
             y = 0.435 * safezoneH + safezoneY;
             w = 0.25 * safezoneW;
@@ -207,7 +207,7 @@ class DialogSetupParams
         class RscText_6008: RscText
         {
             idc = 6008;
-            text = "Enable armored vehicle selection";
+            text = "Enable armored vehicle";
             x = 0.52 * safezoneW + safezoneX;
             y = 0.195 * safezoneH + safezoneY;
             w = 0.25 * safezoneW;
