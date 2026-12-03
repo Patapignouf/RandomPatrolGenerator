@@ -77,7 +77,8 @@ bluforDrone_2035_PataCompany = [
 
 bluforBoat_2035_PataCompany = [
 	"C_Boat_Civil_01_F",
-	"B_A_Boat_Transport_01_F"
+	"B_A_Boat_Transport_01_F",
+	"B_A_SDV_01_F"
 ];
 
 //FixedWing vehicle avalaible for blufor
@@ -116,9 +117,13 @@ loadout_2035_PataCompany = [
 	[c_at, [["atlas_arifle_famasF1_F","","","",["Atlas_25Rnd_556x45_Famas_red",25],["1Rnd_40mm_HE_lxWS",1],""],["ACE_launch_NLAW_ready_F","","","",["NLAW_F",1],[],""],["hgun_G17_F","","","",["17Rnd_9x21_Mag",17],[],""],["Atlas_U_B_CombatUniform_ffl_vest",[["FirstAidKit",1],["ACE_elasticBandage",10],["ACE_painkillers",1,10],["Atlas_25Rnd_556x45_Famas_Tracer_Green",2,25]]],["V_TacVest_oli",[["17Rnd_9x21_Mag",1,17],["HandGrenade",2,1],["B_IR_Grenade",2,1],["SmokeShell",1,1],["SmokeShellGreen",1,1],["SmokeShellBlue",1,1],["SmokeShellOrange",1,1],["Atlas_25Rnd_556x45_Famas_Tracer_Green",5,25]]],[],"H_HelmetSpecB_green","G_Tactical_Yellow",["Binocular","","","",[],[],""],["ItemMap","ItemGPS","ItemRadio","ItemCompass","ItemWatch",""]],[]],
 	[c_marksman, [["Aegis_arifle_SR25_khk_F","","","optic_LRPS",["Aegis_20Rnd_762x51_SMAG",20],[],""],[],["hgun_G17_F","","","",["17Rnd_9x21_Mag",17],[],""],["Atlas_U_B_CombatUniform_ffl_vest",[["FirstAidKit",1],["ACE_elasticBandage",10],["ACE_painkillers",1,10],["Aegis_20Rnd_762x51_Tracer_Yellow_Sand_SMAG",3,20]]],["V_TacVest_oli",[["17Rnd_9x21_Mag",1,17],["HandGrenade",2,1],["B_IR_Grenade",2,1],["SmokeShell",1,1],["SmokeShellGreen",1,1],["SmokeShellBlue",1,1],["SmokeShellOrange",1,1],["Aegis_20Rnd_762x51_Tracer_Yellow_Sand_SMAG",4,20]]],[],"H_HelmetSpecB_green","G_Tactical_Yellow",["Binocular","","","",[],[],""],["ItemMap","ItemGPS","ItemRadio","ItemCompass","ItemWatch",""]],[]],
 	[c_sniper, [["Aegis_arifle_SR25_khk_F","","","optic_LRPS",["Aegis_20Rnd_762x51_SMAG",20],[],""],[],["hgun_G17_F","","","",["17Rnd_9x21_Mag",17],[],""],["Atlas_U_B_CombatUniform_ffl_vest",[["FirstAidKit",1],["ACE_elasticBandage",10],["ACE_painkillers",1,10],["Aegis_20Rnd_762x51_Tracer_Yellow_Sand_SMAG",3,20]]],["V_TacVest_oli",[["17Rnd_9x21_Mag",1,17],["HandGrenade",2,1],["B_IR_Grenade",2,1],["SmokeShell",1,1],["SmokeShellGreen",1,1],["SmokeShellBlue",1,1],["SmokeShellOrange",1,1],["Aegis_20Rnd_762x51_Tracer_Yellow_Sand_SMAG",4,20]]],[],"H_HelmetSpecB_green","G_Tactical_Yellow",["Binocular","","","",[],[],""],["ItemMap","ItemGPS","ItemRadio","ItemCompass","ItemWatch",""]],[]],
+	["Diver", [[],[],[],["U_B_Wetsuit",[]],["V_RebreatherB",[]],[],"","G_B_Diving",["Camera_lxWS","","","",[],[],""],["ItemMap","ItemMotionSensor_lxWS","TFAR_rf7800str","ItemCompass","TFAR_microdagr",""]],[]],
 	[c_grenadier, [["atlas_arifle_famasF1_F","","","",["Atlas_25Rnd_556x45_Famas_red",25],["1Rnd_40mm_HE_lxWS",1],""],[],["hgun_G17_F","","","",["17Rnd_9x21_Mag",17],[],""],["Atlas_U_B_CombatUniform_ffl_vest",[["FirstAidKit",1],["ACE_elasticBandage",10],["ACE_painkillers",1,10],["Atlas_25Rnd_556x45_Famas_Tracer_Green",2,25]]],["V_TacVest_oli",[["17Rnd_9x21_Mag",1,17],["HandGrenade",2,1],["B_IR_Grenade",2,1],["SmokeShell",1,1],["SmokeShellGreen",1,1],["SmokeShellBlue",1,1],["SmokeShellOrange",1,1],["Atlas_25Rnd_556x45_Famas_Tracer_Green",5,25]]],[],"H_HelmetSpecB_green","G_Tactical_Yellow",["Binocular","","","",[],[],""],["ItemMap","ItemGPS","ItemRadio","ItemCompass","ItemWatch",""]],[]]
-];
 
+
+
+
+];
 ////////////////////////
 ///Weapon management////
 ////////////////////////
