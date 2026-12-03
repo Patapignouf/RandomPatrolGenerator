@@ -146,7 +146,18 @@ if (missionNameSpace getVariable ["enableAdvancedRespawn", 1] == 1) then
 								//Define parameters
 								params ["_object","_caller","_ID","_avalaibleVehicle"];
 
-								_objectivesAvailable = [["Random", "random"]] + (avalaibleTypeOfObjectives apply {[_x#1,_x#0]});
+								private _objectiveToCheckList = avalaibleTypeOfObjectives;
+
+								//Filter available objectives
+								{
+									_currentObjectiveToCheck = _x;
+									if ((avalaibleTypeOfObj) findIf {_currentObjectiveToCheck#0 == (_x)} == -1) then 
+									{
+										_objectiveToCheckList = _objectiveToCheckList - [_x];
+									};
+								} foreach avalaibleTypeOfObjectives;
+
+								_objectivesAvailable = [["Random", "random"]] + (_objectiveToCheckList apply {[_x#1,_x#0]});
 
 								_objectivesAvailable call fnc_selectMissionGui;
 
