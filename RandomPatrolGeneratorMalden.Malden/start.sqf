@@ -351,7 +351,7 @@ publicVariable "avalaibleTypeOfObjectives";
 for [{_i = 0}, {_i <= 2}, {_i = _i + 1}] do //Peut être optimisé
 {
 	_currentTruckType = selectRandom civilianTruck;
-	[initCityLocation, [[_currentTruckType, false]], 30, 100] call doGenerateVehicleForFOB;	
+	[_currentTruckType, initCityLocation, 100] call spawnCarOnCity;	
 };
 
 //Init enemy forces in the main civilian city if there's no independent player
@@ -935,12 +935,13 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 		if (count _allLoc != 0) then 
 		{
 			{
-				//50% chance spawn
+				//Define location vars
+				_currentLocPos = getPos _x;
+				_locName = text _x;
+
+				//50% chance spawn opfor
 				if (random 100 < 50) then 
 				{
-					_currentLocPos = getPos _x;
-					_locName = text _x;
-					
 					if ((initBlueforLocation distance _currentLocPos > 1000) && (initCityLocation distance _currentLocPos > 1000)) then 
 					{
 						// Trigger de spawn : 1000 m, répétable
@@ -970,6 +971,34 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 						// createMarkerLocal [_name, _pos];
 						// _name setMarkerTypeLocal  "selector_selectedMission";
 						// _name setMarkerTextLocal  _name;
+					};
+				} else 
+				{
+					if (missionNameSpace getVariable ["enableCivilianOnCity",1] == 1) then 
+					{			
+						//Spawning civilian cities 75%
+						if (random 100 < 75) then  {
+							// Trigger de spawn : 1000 m, répétable
+							private _trgSpawn = createTrigger ["EmptyDetector", _currentLocPos, false];
+							_trgSpawn setTriggerArea [1000, 1000, 0, false];
+							_trgSpawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
+							_trgSpawn setTriggerStatements [
+								"this",
+								"[thisTrigger] spawn spawnOccupiedCivilianCity;",
+								""
+							];
+
+							// Trigger de despawn : 3000 m, agit à la désactivation
+							private _trgDespawn = createTrigger ["EmptyDetector", _currentLocPos, false];
+							_trgDespawn setTriggerArea [3000, 3000, 0, false];
+							_trgDespawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
+							_trgDespawn setVariable ["owner", _trgSpawn];
+							_trgDespawn setTriggerStatements [
+								"this",
+								"",
+								"[thisTrigger getVariable 'owner'] spawn despawnOccupiedCity;"
+							];
+						};
 					};
 				};
 			} foreach _allLoc;

@@ -447,6 +447,52 @@ spawnOccupiedCity = {
 };
 
 
+spawnOccupiedCivilianCity = {
+    params ["_trg"];
+
+    // Déjà actif ? On sort. Verrou "busy" pour éviter les chevauchements.
+    if (_trg getVariable ["spawned", false]) exitWith {};
+    _trg setVariable ["spawned", true];
+    _trg setVariable ["busy", true];
+
+    private _pos      = getPos _trg;
+    private _groups   = [];
+    private _objects  = [];
+    private _cleared  = _trg getVariable ["cleared", false];
+
+    if (!_cleared) then {
+        // Garnison
+        private _nb = 2; //2 groups of civilian
+        for "_i" from 1 to _nb do {
+            private _grp = [civilian_big_group, ((_pos) findEmptyPosition [5, 100]), civilian, "Civilian"] call doGenerateEnemyGroup;
+            private _groupAfterGarrison = [_grp, getPos leader _grp, selectRandom [100, 150, 200], false] call doGarrison;
+
+			//Add groups generated (garrison and patrol to saved groups)
+			if (count _groupAfterGarrison != 0) then 
+			{
+				_groupAfterGarrison apply {_groups pushBackUnique _x}; 
+			};
+        };
+    };
+
+    //Spawn civilian vehicle
+    if (count civilianTruck != 0) then 
+    {
+        for [{_i = 0}, {_i <= 2}, {_i = _i + 1}] do //Peut être optimisé
+        {
+
+            _currentTruckType = selectRandom civilianTruck;
+            private _spawnVehicleToBackup = [_currentTruckType, _pos, 100] call spawnCarOnCity;	
+            _objects pushBack _spawnVehicleToBackup;
+        };
+    };
+
+    _trg setVariable ["groups", _groups];
+    _trg setVariable ["objects", _objects];
+    _trg setVariable ["busy", false];
+};
+
+
 despawnOccupiedCity = {
     params ["_trg"];
 
