@@ -407,6 +407,10 @@ getVirtualUniform = {
 	//diag_log format ["virtualUniformList : %1", virtualUniformList];
 	switch (currentPlayerClass) do
 	{
+		case c_diver:
+			{
+
+			};
 		case c_leader:
 			{
 				//add leader uniform
@@ -487,6 +491,10 @@ getVirtualBackPack = {
 
 	switch (_currentPlayerClass) do
 	{
+		case c_diver:
+			{
+				_virtualBackpackList = ["B_parachute"];
+			};
 		case c_drone:
 			{
 				_virtualBackpackList = _virtualBackpackList + (backPackList_db select {_x select 1  == _currentFaction} select 0 select 0);
@@ -2201,6 +2209,10 @@ getClassInformation = {
 				{
 					_classDescription = localize "STR_RPG_LOADOUT_ROLE_RIFLEMAN";
 				};
+			case c_diver:
+				{
+					_classDescription = localize "STR_RPG_LOADOUT_ROLE_DIVER";
+				};
 			case c_engineer:
 				{
 					_classDescription = localize "STR_RPG_LOADOUT_ROLE_ENGINEER";
@@ -2268,6 +2280,10 @@ getDescClassInformation = {
 			case c_rifleman:
 				{
 					_classDescription = localize "STR_RPG_LOADOUT_ROLE_RIFLEMAN_DESC";
+				};
+			case c_diver:
+				{
+					_classDescription = localize "STR_RPG_LOADOUT_ROLE_DIVER_DESC";
 				};
 			case c_engineer:
 				{

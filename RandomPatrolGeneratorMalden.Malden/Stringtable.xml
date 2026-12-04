@@ -1758,6 +1758,28 @@
         <Chinese>步枪手是没有任何特长的基本职业</Chinese>
         <Japanese>ライフルマンは、特性のない基本クラスです</Japanese>
     </Key>
+    <Key ID="STR_RPG_LOADOUT_ROLE_DIVER">
+        <Original>Diver</Original>
+        <English>Diver</English>
+        <French>Plongeur</French>
+        <Spanish>Buzo</Spanish>
+        <German>Taucher</German>
+        <Italian>Subacqueo</Italian>
+        <Russian>Водолаз</Russian>
+        <Chinese>潜水员</Chinese>
+        <Japanese>ダイバー</Japanese>
+    </Key>
+    <Key ID="STR_RPG_LOADOUT_ROLE_DIVER_DESC">
+        <Original>Combat diver, ideal for maritime infiltration</Original>
+        <English>Combat diver, ideal for maritime infiltration</English>
+        <French>Plongeur de combat, parfait pour l'infiltration marine</French>
+        <Spanish>Buzo de combate, perfecto para la infiltración marítima</Spanish>
+        <German>Kampftaucher, ideal für maritime Infiltration</German>
+        <Italian>Incursore subacqueo, perfetto per l'infiltrazione marina</Italian>
+        <Russian>Боевой пловец, идеально подходит для проникновения с моря</Russian>
+        <Chinese>战斗潜水员，非常适合海上渗透</Chinese>
+        <Japanese>戦闘ダイバー、海上からの潜入に最適</Japanese>
+    </Key>
     <Key ID="STR_RPG_LOADOUT_ROLE_AUTORIFLEMAN">
         <Original>Autorifleman</Original>
         <English>Autorifleman</English>
