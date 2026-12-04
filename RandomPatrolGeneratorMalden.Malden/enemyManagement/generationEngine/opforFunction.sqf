@@ -1572,7 +1572,7 @@ destroyerBalisticMissileManager = {
                 [[_selectedLuckyPlayerPos], {params ["_selectedLuckyPlayerPos"]; ["STR_RPG_HC_NAME", "RPG_DESTROYER_MISSILE_INCO", mapGridPosition (_selectedLuckyPlayerPos)] call doDialog}] remoteExec ["spawn", blufor]; 
 
 				//systemChat format ["DEBUG: %1 enemies present, 0 players. Executing doAction...", _enemyCount];
-				sleep 600 + (random 300);
+				sleep (600 + random 300);
 			};
 
 			// Only sleep if we are going to run another cycle
