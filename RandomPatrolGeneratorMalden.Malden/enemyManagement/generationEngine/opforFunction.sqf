@@ -34,7 +34,18 @@ doGenerateFOBOrDestroyer = {
     //BETA TEST Airbase 75%
     if (random 100 < 75) then 
     {
-        [] call generateAirBase;
+        //Check if there are aircraft to spawn a useful airbase
+        //Else spawn a standard ground FOB
+        private _thisAvailableOpforFixedWingTransport = baseEnemyFixedWingTransport;
+        private _thisAvailableOpforUnarmedChopperVehicle = baseEnemyUnarmedChopperGroup ;
+
+        if ((count _thisAvailableOpforFixedWingTransport)+(count _thisAvailableOpforUnarmedChopperVehicle) != 0) then 
+        {
+            [] call generateAirBase;
+        } else 
+        {
+            [] call generateFOB;
+        };
     };
 };
 
