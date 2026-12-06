@@ -493,7 +493,8 @@ getVirtualBackPack = {
 	{
 		case c_diver:
 			{
-				_virtualBackpackList = ["B_parachute"];
+				//Add basic parachute and black backpack
+				_virtualBackpackList = ["B_parachute", "B_AssaultPack_blk"];
 			};
 		case c_drone:
 			{
