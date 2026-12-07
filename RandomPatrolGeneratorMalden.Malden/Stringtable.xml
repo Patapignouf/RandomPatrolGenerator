@@ -182,6 +182,17 @@
                 <Chinese>在%1联系平民以获取任务</Chinese>
                 <Japanese>%1で市民と連絡を取り、タスクを得る</Japanese>
             </Key>
+            <Key ID="STR_RPG_OBJ_CONTACT_CIV_TEXT_V2">
+                    <Original>You must make contact with the civilians in the area.</Original>
+                    <English>You must make contact with the civilians in the area.</English>
+                    <French>Vous devez prendre contact avec les civils de la zone.</French>
+                    <Spanish>Debes contactar con los civiles de la zona.</Spanish>
+                    <German>Du musst Kontakt mit den Zivilisten in dem Gebiet aufnehmen.</German>
+                    <Italian>Devi prendere contatto con i civili nella zona.</Italian>
+                    <Russian>Вы должны установить контакт с гражданскими лицами в этом районе.</Russian>
+                    <Chinese>你必须与该地区的平民取得联系。</Chinese>
+                    <Japanese>その地域の民間人と接触する必要があります。</Japanese>
+            </Key>
             <Key ID="STR_RPG_OBJ_EXTRACT">
                 <Original>RTB or Extract</Original>
                 <English>RTB or Extract</English>

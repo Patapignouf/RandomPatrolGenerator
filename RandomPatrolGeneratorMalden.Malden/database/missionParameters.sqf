@@ -1091,6 +1091,19 @@ enableCivilianOnCityParam =
 	"Recommended enabled"
 ];
 
+enableCivilianCityLocationMarkerParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Enable civilian task marker",
+	1,
+	"enableCivilianCityLocationMarker",
+	"Recommended enabled"
+];
+
+
 
 enableFurnitureParam = 
 [
@@ -1129,6 +1142,12 @@ linkXPWithTokenParam =
 ];
 //Empty 
 emptyTitle = [""];
+emptyTitle2 = [""];
+emptyTitle3 = [""];
+emptyTitle4 = [""];
+emptyTitle5 = [""];
+emptyTitle6 = [""];
+emptyTitle7 = [""];
 
 
 //Game related 
@@ -1234,6 +1253,7 @@ baseParamsToManage = [
 	bluforVehicleAvalaibleSpawnInitParam, 
 	forceTentFOBParam, 
 	enableCivilianOnCityParam, 
+	enableCivilianCityLocationMarkerParam,
 	defenseRespawnBetweenWaveParam, 
 	defenseRewardBetweenWaveParam, 
 	allowSmallLocationsParam, 
@@ -1394,7 +1414,9 @@ baseMissionParamToManage = [
 	civJoinableFactionParam, 
 	maxCivKilledParam, 
 	enableCivilianOnCityParam,
-	talkToCivParam, 
+	enableCivilianCityLocationMarkerParam,
+	talkToCivParam,
+	emptyTitle2, 
 
 
 	//Event 

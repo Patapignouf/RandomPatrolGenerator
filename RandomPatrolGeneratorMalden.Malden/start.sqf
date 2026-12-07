@@ -1140,7 +1140,13 @@ switch (startIntel) do
 			initCityLocationTrigger setTriggerArea [100, 100, 0, false]; // trigger area with a radius of 100m.
 			
 			//Set task exact location 
-			[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+			if (missionNameSpace getVariable ["enableCivilianCityLocationMarker", 1] == 1) then 
+			{
+				[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+			} else 
+			{
+				["taskContactCiv", [["STR_RPG_OBJ_CONTACT_CIV_TEXT_V2"], ["STR_RPG_OBJ_CONTACT_CIV"], ""]] call BIS_fnc_taskSetDescription;
+			};
 
 
 			//Setup task completion
@@ -1184,7 +1190,13 @@ switch (startIntel) do
 				initCityLocationTrigger setTriggerArea [100, 100, 0, false]; // trigger area with a radius of 100m.
 				
 				//Set task exact location 
-				[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+				if (missionNameSpace getVariable ["enableCivilianCityLocationMarker", 1] == 1) then 
+				{
+					[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+				} else 
+				{
+					["taskContactCiv", [["STR_RPG_OBJ_CONTACT_CIV_TEXT_V2"], ["STR_RPG_OBJ_CONTACT_CIV"], ""]] call BIS_fnc_taskSetDescription;
+				};
 
 
 				//Setup task completion
