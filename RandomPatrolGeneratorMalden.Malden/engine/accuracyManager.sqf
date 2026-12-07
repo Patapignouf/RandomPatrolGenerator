@@ -87,7 +87,7 @@ ACC_fnc_attach = {
                 SHT_friendlyCycleCounter = SHT_friendlyCycleCounter + 1;
 
                 //Add penalty to shooter
-                if (isPlayer _target) then 
+                if (isPlayer _target && alive _target) then 
                 {
                     //Lose 1% with a minimum of -1 XP by shooting friendly
                     [{[-1,1] call doUpdateRankWithPenalty}] remoteExec ["call", _shooter];
