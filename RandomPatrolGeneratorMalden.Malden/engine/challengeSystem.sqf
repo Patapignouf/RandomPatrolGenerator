@@ -415,6 +415,9 @@ SCR_fnc_challenge_giveReward = {
     private _index = (_tier - 1) max 0 min 2;
     private _xp    = (SCR_challenge_tierData select _index) select 2;
 
+    player setVariable ["RPG_SideTaskType", ""];
+    player setVariable ["RPG_SideTaskStatus", ""];
+
     [_xp, "RPG_ranking_objective_complete"] call doUpdateRank;
 };
 
