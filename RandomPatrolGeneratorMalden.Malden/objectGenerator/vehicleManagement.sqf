@@ -81,6 +81,9 @@ doGenerateVehicleForFOB =
 								"(_this distance _target < 8) && (vehicle _this == _this)"
 							]
 						] remoteExec ["addAction", 0, true];
+
+						//Place boat marker
+						[["Boats","ColorBlue","hd_pickup_noShadow",_shipGoodPosition, blufor], 'objectGenerator\doGenerateMarker.sqf'] remoteExec ['BIS_fnc_execVM', blufor];	
 					};
 				};    
 			case (_vehicleClass isKindOf "Helicopter"): {
