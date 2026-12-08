@@ -495,6 +495,17 @@ spawnOccupiedCivilianCity = {
             _currentTruckType = selectRandom civilianTruck;
             private _spawnVehicleToBackup = [_currentTruckType, _pos, 100] call spawnCarOnCity;	
             _objects pushBack _spawnVehicleToBackup;
+            
+            //Clean vehicle if spawn is not successful
+            [_spawnVehicleToBackup] spawn {
+                params ["_spawnVehicleToBackup"];
+
+                sleep 3;
+                if (!(alive _spawnVehicleToBackup)) then 
+                {
+                    deleteVehicle _spawnVehicleToBackup;
+                };
+            };
         };
     };
 
