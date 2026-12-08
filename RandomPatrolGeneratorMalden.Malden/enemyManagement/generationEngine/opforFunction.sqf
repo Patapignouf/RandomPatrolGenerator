@@ -538,9 +538,32 @@ despawnOccupiedCity = {
 		missionNamespace setVariable ["fortifyTown_zones", _fortifiedZone];
 	};
 
-    // Suppression
+    // Delete units and objects
     { { deleteVehicle _x } forEach (units _x); deleteGroup _x } forEach _groups;
-    { { deleteVehicle _x } forEach (crew _x); deleteVehicle _x } forEach _objects;
+
+
+    { 
+        //Check if the vehicle has player in crew before cleaning it
+        private _anyPlayerInside = (crew _x) findIf { isPlayer _x } != -1;
+
+        if (!_anyPlayerInside) then 
+        {
+            //Delete crew
+            { 
+                deleteVehicle _x;
+            } forEach (crew _x);
+
+            //Delete vehicle or object
+            deleteVehicle _x;
+        } else 
+        {
+            //Clear this vehicle from checked array
+            _objects = _objects - [_x];
+        };
+
+    } forEach _objects;
+
+
     if (!isNull _box) then { deleteVehicle _box };
 
     _trg setVariable ["groups", []];
