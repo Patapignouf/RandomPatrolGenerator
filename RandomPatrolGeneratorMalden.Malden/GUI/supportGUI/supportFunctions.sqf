@@ -36,6 +36,7 @@ params ["_caller", "_supportType"];
 						[[_caller], {params ["_caller"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_REINFORCEMENT_CALL_2", name _caller] call doDialog}] remoteExec ["spawn", side _caller]; 
 						
 						missionNamespace setVariable ["usedRespawnFewTimeAgo",true,true];
+						missionNamespace setVariable ["usedRespawnFewTimeAgoTimer", time,true];
 						_respawnTimer = missionNamespace getVariable "missionRespawnParam";
 						sleep _respawnTimer;
 						missionNamespace setVariable ["usedRespawnFewTimeAgo",false,true];
@@ -43,7 +44,12 @@ params ["_caller", "_supportType"];
 						[{["STR_RPG_HC_NAME", "STR_RPG_HC_REINFORCEMENT_CALL_NO_NEED", name _caller] call doDialog}] remoteExec ["call", _caller];
 					};
 				} else {
-					[{["STR_RPG_HC_NAME", "STR_RPG_HC_REINFORCEMENT_CALL_WAIT"] call doDialog}] remoteExec ["call", _caller];
+					private _respawnTimer = missionNamespace getVariable "missionRespawnParam";
+					private _timeToMarked =	missionNamespace getVariable ["usedRespawnFewTimeAgoTimer", time];
+					private _targetTime = (_timeToMarked + _respawnTimer- time);
+					private _resultHour = [_targetTime/3600, "HH:MM:SS"] call BIS_fnc_timeToString;
+
+					[[_resultHour],{params ["_resultHour"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_REINFORCEMENT_CALL_WAIT", _resultHour] call doDialog}] remoteExec ["call", _caller];
 				};
 			};
 		};

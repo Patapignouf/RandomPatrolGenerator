@@ -1042,15 +1042,15 @@
                 <Japanese>コピー%1、すぐに助けを送ります</Japanese>
             </Key>
             <Key ID="STR_RPG_HC_REINFORCEMENT_CALL_WAIT">
-                <Original>You must wait before call reinforcements</Original>
-                <English>You must wait before call reinforcements</English>
-                <French>Vous devez attendre avant de pouvoir appeler des renforts</French>
-                <Spanish>Debes esperar antes de llamar a los refuerzos</Spanish>
-                <German>Du musst warten, bevor du Verstärkung rufen kannst</German>
-                <Italian>Devi aspettare prima di chiamare i rinforzi</Italian>
-                <Russian>Вы должны подождать, прежде чем вызвать подкрепление</Russian>
-                <Chinese>你必须等待才能呼叫增援</Chinese>
-                <Japanese>増援を呼ぶ前に待たなければなりません</Japanese>
+                <Original>You must wait %1 hour before calling reinforcements</Original>
+                <English>You must wait %1 hour before calling reinforcements</English>
+                <French>Vous devez attendre %1 heure(s) avant de demander des renforts</French>
+                <Spanish>Debes esperar %1 hora antes de pedir refuerzos</Spanish>
+                <German>Du musst %1 Stunde warten, bevor du Verstärkung anfordern kannst</German>
+                <Italian>Devi attendere %1 ora prima di chiamare rinforzi</Italian>
+                <Russian>Вы должны подождать %1 ч. перед вызовом подкрепления</Russian>
+                <Chinese>在呼叫增援之前，您必须等待 %1 小时</Chinese>
+                <Japanese>増援を要請する前に %1 時間待つ必要があります</Japanese>
             </Key>
             <Key ID="STR_RPG_HC_REINFORCEMENT_CALL_NO_NEED">
                 <Original>There is no need for reinforcements</Original>
