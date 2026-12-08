@@ -14,6 +14,7 @@ setPlayerRespawnTime 99999999; //Init respawn time
 #include "GUI\scoreBoardGUI\scoreFunctions.sqf"
 #include "GUI\qteGUI\qteFunction.sqf"
 #include "GUI\missionGUI\missionSetupGUI.sqf"
+#include "enemyManagement\generationEngine\generateCivDialogs.sqf";
 call compile preprocessFileLineNumbers "engine\challengeSystem.sqf";
 
 
@@ -155,7 +156,6 @@ enableArmoredVehicle = missionNamespace getVariable "enableArmoredVehicle"; //De
 
 //Optimize scripts
 private _disableThermal = compile preprocessFileLineNumbers "engine\disableThermal.sqf";
-private _generateCivDialogs = compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateCivDialogs.sqf";
 
 //////////////////////////
 ////Event Handler/////////
@@ -856,11 +856,6 @@ if (missionNameSpace getVariable ["enableAccuracyTrack", 1] == 1) then
 {	
 	execVM "engine\accuracyManager.sqf";
 };
-
-
-//Generate civilian dialogs
-[] spawn _generateCivDialogs;
-
 
 //Weapon forbidden script 
 if (missionNameSpace getVariable ["gunsOnly", 0] == 1) then 

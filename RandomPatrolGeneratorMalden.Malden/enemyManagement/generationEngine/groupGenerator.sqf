@@ -207,6 +207,9 @@ doGenerateEnemyGroup =
 			//Remove basic civilian weapons 
 			removeAllWeapons _x;
 
+			//Add Dialog 
+			[[_x], {params ["_civilian"]; [_civilian] call doGenerateCivilianDialog;}] remoteExec ["spawn", 0]; 
+
 			//Add eventhandler civKilled
 			_x addEventHandler ["Killed", {
 				params ["_unit", "_killer", "_instigator", "_useEffects"];
