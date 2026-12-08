@@ -62,7 +62,7 @@ _currentTaskName = "";
 if (_currentTask != "") then 
 {
 	_currentTaskPosition = _currentTask call BIS_fnc_taskDestination;
-	if (!(isNull (_currentTaskPosition#0))) then 
+	if ((count _currentTaskPosition != 2)) then 
 	{
 		_currentTaskDescriptionArray = _currentTask call BIS_fnc_taskDescription;
 		_currentTaskName = localize (_currentTaskDescriptionArray#1#0);
