@@ -76,20 +76,11 @@ cutText ["", "BLACK FADED", 4];
 uiSleep 3;
 
 
-if (missionNameSpace getVariable ["respawnOnOtherPlayers", 1] == 1) then 
-{
-	[[], 'GUI\respawnGUI\initPlayerRespawnMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-} else 
-{
-	//Clear screen
-	cutText ["", "BLACK IN", 5];
+//Clear screen
+cutText ["", "BLACK IN", 5];
 
-	//Open Map
-	[[false], 'GUI\respawnGUI\respawnMapGUI.sqf'] remoteExec ['BIS_fnc_execVM', player];
-};
-
-
-
+//Open Map
+[[false], 'GUI\respawnGUI\respawnMapGUI.sqf'] remoteExec ['BIS_fnc_execVM', player];
 
 // Fix player damaged on respawn 
 if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then 
