@@ -90,7 +90,7 @@ ACC_fnc_attach = {
                 if (isPlayer _target && alive _target) then 
                 {
                     //Lose 1% with a minimum of -1 XP by shooting friendly
-                    [{[-1,1] call doUpdateRankWithPenalty}] remoteExec ["call", _shooter];
+                    [{[-1,0.25] call doUpdateRankWithPenalty}] remoteExec ["call", _shooter];
                 };
 
                 //Inform other players
