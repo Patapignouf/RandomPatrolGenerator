@@ -630,6 +630,15 @@ publicVariable "factionInfos";
 			//Define ships
 			_currentFactionName = format ["bluforBoat%1", _thisFac];
 			_currentStuffFaction = 	missionNamespace getVariable [_currentFactionName, []];
+
+			//Remove submarines from opfor factions
+			{
+				if ((([configFile >> "CfgVehicles" >> _x, true] call BIS_fnc_returnParents) findIf {"SDV_01_base_F" == (_x)} != -1)) then 
+				{
+					_currentStuffFaction = _currentStuffFaction - [_x];
+				};
+			} foreach _currentStuffFaction;
+
 			[_thisFac, "baseShipGroup", _currentStuffFaction] call doSetOpfor;
 
 			//Define vehicle
