@@ -65,8 +65,8 @@ selectNumberAndRemove = {
 
 
 
-	//Select only 3 items 
-	_selectingItems = [_workingBMItemsByEra, 3] call selectNumberAndRemove;
+	//Select only 5 items 
+	_selectingItems = [_workingBMItemsByEra, 5] call selectNumberAndRemove;
 	missionNameSpace setVariable [_workingBMName, _selectingItems, true];
 } foreach [[BMrifleList_db, "BMrifleList"], [BMsmgList_db, "BMsmgList"], [BMsniperRifleList_db, "BMsniperRifleList"], [BMautoRifleList_db, "BMautoRifleList"], [BMlauncherList_db, "BMlauncherList"], [BMgrenadeLauncherList_db, "BMgrenadeLauncherList"], [BMshortAccessoriesList_db, 'BMshortAccessoriesList'], [BMlongAccessoriesList_db, "BMlongAccessoriesList"]];
 
