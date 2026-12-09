@@ -5,6 +5,7 @@ params ["_possibleRoadBlockLocation"];
 //Generate Opfor small FOB
 //Protect player from nearby spawn
 waitUntil {!isNil "initBlueforLocation"};
+waitUntil {!(count initBlueforLocation != 0)};
 _trgAOC = createTrigger ["EmptyDetector", initBlueforLocation];
 _trgAOC setTriggerArea [200, 200, 0, true];
 

@@ -823,7 +823,7 @@ addAmbientOpforLocParam =
 		[0, "Disable"],
 		[1, "Enable (default)"]
 	],
-	"Populate cities with opfor",
+	"Populate cities with opfor [CQT]",
 	1,
 	"addAmbientOpforLoc"
 ];
@@ -831,15 +831,40 @@ addAmbientOpforLocParam =
 ambientOpforNumberOfGroupsParam = 
 [
 	[	
-		[1, "1 group (default)"],
+		[-1, "Auto scale (default)"],
+		[1, "1 group"],
 		[2, "2 groups"],
 		[3, "3 groups"],
 		[4, "4 groups"]
 	],
 	"Number of opfor groups by city",
-	1,
+	-1,
 	"ambientOpforNumberOfGroups",
 	"A group is about 8 men"
+];
+
+EnableConquestModeParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Enable Conquest mode",
+	1,
+	"EnableConquestMode",
+	"Needs Populate cities settings [CQT]"
+];
+
+EnableConquestModeResetParam = 
+[
+	[	
+		[0, "Disable (default)"],
+		[1, "Enable"]
+	],
+	"Reset Conquest Mode Progress",
+	0,
+	"EnableConquestModeReset",
+	""
 ];
 
 WeatherSettingParam = 
@@ -1085,7 +1110,7 @@ enableCivilianOnCityParam =
 		[0, "Disable"],
 		[1, "Enable (default)"]
 	],
-	"Enable civilian on civ city",
+	"Populate cities with civilian [CQT]",
 	1,
 	"enableCivilianOnCity",
 	"Recommended enabled"
@@ -1258,6 +1283,8 @@ baseParamsToManage = [
 	defenseRewardBetweenWaveParam, 
 	allowSmallLocationsParam, 
 	addAmbientOpforLocParam, 
+	EnableConquestModeParam,
+	EnableConquestModeResetParam,
 	ambientOpforNumberOfGroupsParam, 
 	enableFurnitureParam, 
 	linkXPWithTokenParam, 
@@ -1399,6 +1426,8 @@ baseMissionParamToManage = [
 	enableObjectiveExactLocationParam, 
 	typeRTBMissionParam, 
 	missionAreaSizeParam, 
+	EnableConquestModeParam,
+	EnableConquestModeResetParam,
 
 	//Defense objective
 	missionDefenseTitle,

@@ -84,15 +84,46 @@ missionNamespace setVariable ["missionRespawnParam", parseNumber missionRespawnP
 //Fix type of obj not saved
 missionNameSpace setVariable ["avalaibleTypeOfObj", profileNamespace getVariable ["RPG_avalaibleTypeOfObj", []], true];
 
-//Go to objective selection
+//Save settings 
+_execSave = [] execVM 'GUI\setupGUI\saveSettings.sqf';
+waitUntil { isNull _execSave};
 
 
-
-if (_thisButtonValidate) then 
+[_thisButtonValidate] spawn 
 {
-	[[], 'GUI\setupGUI\startGUIMenuLocation.sqf'] remoteExec ['BIS_fnc_execVM', player];
+	params ["_thisButtonValidate"];
+	_execSave = [] execVM 'GUI\setupGUI\saveSettings.sqf';
+	waitUntil { isNull _execSave};
 
+	//Go to objective selection
+	if (_thisButtonValidate) then 
+	{
+		//Check if the game is on conquest mode and has to resume previous progression
+		//A bit ugly code needs to be optimize
+		if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
+		{
+			if (missionNameSpace getVariable ["EnableConquestModeReset", 0] == 1) exitWith
+			{
+				//Do reset param
+				[[], 'GUI\setupGUI\startGUIMenuLocation.sqf'] remoteExec ['BIS_fnc_execVM', player];
+			};
+
+			private _BluforBase = [] call RPG_fnc_conquestGetBlueforBase;
+			if (count _BluforBase != 0) then 
+			{
+				[[], 'GUI\setupGUI\startGUIMenuObjectives.sqf'] remoteExec ['BIS_fnc_execVM', player];
+			} else 
+			{
+				[[], 'GUI\setupGUI\startGUIMenuLocation.sqf'] remoteExec ['BIS_fnc_execVM', player];
+			};
+		} else 
+		{
+			[[], 'GUI\setupGUI\startGUIMenuLocation.sqf'] remoteExec ['BIS_fnc_execVM', player];
+		};
+	};
 };
+
+
 
 //Close setup menu
 _mainDisplay closeDisplay 1;

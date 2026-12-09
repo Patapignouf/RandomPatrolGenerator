@@ -149,6 +149,26 @@ getLocationsAround =
 	_LocList
 };
 
+
+getNearestLocationName = {
+	params ["_thisPosition"];
+	private _result = "";
+	private _LocList = nearestLocations [_thisPosition, ["NameLocal","NameVillage","NameCity","NameCityCapital","CityCenter","Area", "Airport", "Name", "SafetyZone", "StrongpointArea", "Hill"], 400];
+
+	if (count _Loclist != 0) then 
+	{
+		_result = text (_Loclist#0);
+	};
+
+	_result
+};
+
+
+countBuildingsAround = {
+    params ["_pos", ["_radius", 100]];
+    count (nearestTerrainObjects [_pos, ["house", "FORTRESS", "BUNKER", "BUILDING"], _radius, false, true])
+};
+
 getLocationsAroundWithBuilding = 
 {
 	params ["_thisLocation", "_thisRadius"];

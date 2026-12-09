@@ -1,6 +1,7 @@
 //Init Location functions
 #include "engine\searchLocation.sqf"
 #include "engine\objectiveManagement\doGenerateObjective.sqf"
+#include "engine\objectiveManagement\conquestMode.sqf"
 #include "database\objectLibrary.sqf"
 #include "objectGenerator\vehicleManagement.sqf"
 #include "enemyManagement\generationEngine\groupGenerator.sqf"
@@ -8,6 +9,7 @@
 #include "GUI\botteamGUI\botteamFunctions.sqf"
 #include "enemyManagement\behaviorEngine\unitsBehaviorFunctions.sqf"
 #include "enemyManagement\generationEngine\opforFunction.sqf"
+#include "enemyManagement\generationEngine\opforPOIFunction.sqf"
 #include "engine\hintManagement\customDialog.sqf"
 #include "GUI\scoreBoardGUI\scoreFunctions.sqf"
 #include "database\factionParameters.sqf"
@@ -277,16 +279,37 @@ if (missionNameSpace getVariable ["forceTentFOB",1] == 1) then
 /////////////////////////
 /////Find locations//////
 /////////////////////////
+
+//ManageConquest resume 
+initBlueforLocationFromConquest = [];
+
+if (missionNameSpace getVariable ["EnableConquestModeReset", 0] == 1) then
+{
+	//Do reset param
+	[{profileNameSpace setVariable ["EnableConquestModeReset", 0];}] remoteExec ["spawn", 0]; 
+	call RPG_fnc_conquestReset;
+};
+
+if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) && (call RPG_fnc_conquestHasProgress)) then 
+{
+	initCityLocationPosition = [] call RPG_fnc_conquestGetCivilTown;
+	initBlueforLocationFromConquest = [] call RPG_fnc_conquestGetBlueforBase;	
+};
+
 alreadyUsedLocations = [];
 missionNameSpace setVariable ["missionSetupMessage", "STR_RPG_SETUP_AREA", true];
 
 //Initilize independent starting position 
 if (initCityLocationPosition isEqualType []) then 
 {
-
-	if (!([initCityLocationPosition, [0,0,0]] call BIS_fnc_areEqual)) then 
+	if (!([initCityLocationPosition, [0,0,0]] call BIS_fnc_areEqual) && (count initCityLocationPosition != 0)) then 
 	{
 		initCityLocation = initCityLocationPosition;
+	} else 
+	{
+		//Select a random position
+		possibleInitLocation = [] call getRandomCenterLocations;
+		initCityLocation = getPos (selectRandom possibleInitLocation);
 	};
 }  else 
 {
@@ -337,7 +360,19 @@ if ( count possiblePOILocation < missionLength) then
 //Manually Determine objective location will not be randomize
 NeedToRandomizePOI = missionNameSpace getVariable ["randomizeObjectiveOrder", 1];
 
-if (typeName PossibleObjectivePosition != "ARRAY") then 
+_NeedsPOIBackup = false;
+if (isNil "PossibleObjectivePosition") then 
+{
+	_NeedsPOIBackup = true;
+} else 
+{
+	if (typeName PossibleObjectivePosition != "ARRAY") then 
+	{
+		_NeedsPOIBackup = true;
+	};
+};
+
+if (_NeedsPOIBackup) then 
 {
  	PossibleObjectivePosition = [];
 	{
@@ -580,6 +615,11 @@ publicvariable "bluforShortFrequencyTFAR";
 //Initilize blufor starting position 
 //Generate blufor FOB Location
 _isOnWater = false;
+if (count initBlueforLocationFromConquest != 0) then 
+{
+	initBlueforLocationPosition = initBlueforLocationFromConquest;
+};
+
 if (initBlueforLocationPosition isEqualType []) then 
 {
 	if (!([initBlueforLocationPosition, [0,0,0]] call BIS_fnc_areEqual)) then 
@@ -930,7 +970,12 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 	[] spawn 
 	{
 		//Wait until mission is generated because it will avoid small cities spawn on the default player spawn position (map center)
-		waitUntil {!isNil "missionGenerated"}; 
+		waitUntil {!isNil "missionGenerated"};
+
+		if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
+		{
+		   RPG_ListOfPOI = call RPG_fnc_conquestGetPOIs;
+		};
 
 		_allLoc = [] call getAllBigLocationsWithBuildings;
 		if (count _allLoc != 0) then 
@@ -939,69 +984,51 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 				//Define location vars
 				_currentLocPos = getPos _x;
 				_locName = text _x;
+				_POIFoundFromSave = [];
 
-				//50% chance spawn opfor
-				if (random 100 < 50) then 
+				//Check if the town has been specified on last operation 
+				//If it is, start status restore
+				_isAlreadyLinkToPOI = false;
+				if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
 				{
-					if ((initBlueforLocation distance _currentLocPos > 1000) && (initCityLocation distance _currentLocPos > 1000)) then 
+					_POIFoundFromSave = RPG_ListOfPOI select {[_x#2, _currentLocPos] call BIS_fnc_areEqual};
+					if (count _POIFoundFromSave != 0) then 
 					{
-						// Trigger de spawn : 1000 m, répétable
-						private _trgSpawn = createTrigger ["EmptyDetector", _currentLocPos, false];
-						_trgSpawn setTriggerArea [1000, 1000, 0, false];
-						_trgSpawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
-						_trgSpawn setTriggerStatements [
-							"this",
-							"[thisTrigger] spawn spawnOccupiedCity;",
-							""
-						];
+						_isAlreadyLinkToPOI = true;
+					};
+				};
 
-						// Trigger de despawn : 3000 m, agit à la désactivation
-						private _trgDespawn = createTrigger ["EmptyDetector", _currentLocPos, false];
-						_trgDespawn setTriggerArea [3000, 3000, 0, false];
-						_trgDespawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
-						_trgDespawn setVariable ["owner", _trgSpawn];
-						_trgDespawn setTriggerStatements [
-							"this",
-							"",
-							"[thisTrigger getVariable 'owner'] spawn despawnOccupiedCity;"
-						];
 
-						//Debug only
-						// _name = text _x;
-						// _pos = getPos _x;
-						// createMarkerLocal [_name, _pos];
-						// _name setMarkerTypeLocal  "selector_selectedMission";
-						// _name setMarkerTextLocal  _name;
+				if (_isAlreadyLinkToPOI) then 
+				{
+					_thisPOIID = _POIFoundFromSave#0#0;
+					_thisPOIType = _POIFoundFromSave#0#1;
+					_thisPOIStatus = _POIFoundFromSave#0#3;
+
+					if (_thisPOIStatus != "TERMINATE") then 
+					{
+						switch (_thisPOIType) do
+						{
+							case "fullHostile":
+							{
+								[_currentLocPos, false, _thisPOIID] call generateOpforTown;
+							};
+							case "fullCivilian":
+							{
+								[_currentLocPos, false, _thisPOIID] call generateCivilianTown;
+							};
+							default
+							{
+								//Do nothing
+							};
+						}; 
 					};
 				} else 
 				{
-					if (missionNameSpace getVariable ["enableCivilianOnCity",1] == 1) then 
-					{			
-						//Spawning civilian cities 75%
-						if (random 100 < 75) then  {
-							// Trigger de spawn : 1000 m, répétable
-							private _trgSpawn = createTrigger ["EmptyDetector", _currentLocPos, false];
-							_trgSpawn setTriggerArea [1000, 1000, 0, false];
-							_trgSpawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
-							_trgSpawn setTriggerStatements [
-								"this",
-								"[thisTrigger] spawn spawnOccupiedCivilianCity;",
-								""
-							];
-
-							// Trigger de despawn : 3000 m, agit à la désactivation
-							private _trgDespawn = createTrigger ["EmptyDetector", _currentLocPos, false];
-							_trgDespawn setTriggerArea [3000, 3000, 0, false];
-							_trgDespawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
-							_trgDespawn setVariable ["owner", _trgSpawn];
-							_trgDespawn setTriggerStatements [
-								"this",
-								"",
-								"[thisTrigger getVariable 'owner'] spawn despawnOccupiedCity;"
-							];
-						};
-					};
+					//Init town 
+					[_currentLocPos] call generateLivingTown;
 				};
+
 			} foreach _allLoc;
 		};
 	};
@@ -1395,6 +1422,14 @@ publicvariable "missionGenerated";
 /////////////////////////
 ///Init Campaign mode////
 /////////////////////////
+
+if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
+{
+	[initCityLocation] call RPG_fnc_conquestSetCivilTown;
+	[initBlueforLocation] call RPG_fnc_conquestSetBlueforBase;
+	call RPG_fnc_conquestSave;
+};
+
 
 if (enableCampaignMode) then 
 {
