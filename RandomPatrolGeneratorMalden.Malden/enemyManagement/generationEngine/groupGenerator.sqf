@@ -1,48 +1,6 @@
-doGenerateEnemyGroup = 
-{
-	//Get parameters
-	params ["_thisGroupToSpawn","_thisSpawnPosition","_thisFaction","_thisGroupType"];
+specifyOpforGroup = {
+	params ["_thisFaction", "_currentGroupToSpawn"];
 
-	//Group spawn
-	_currentGroupToSpawn = [_thisSpawnPosition, _thisFaction, _thisGroupToSpawn,[],[],[],[],[], random 360] call BIS_fnc_spawnGroup;
-
-	//Optimize IA 
-	_currentGroupToSpawn enableDynamicSimulation true;
-	
-
-	//Intel Synchronization
-	if (_thisGroupType != "") then
-	{
-		_missionEnemyInfo = missionNamespace getVariable ["MissionEnemyInfo",[]];
-		_missionEnemyInfo pushBack [_thisGroupType,_thisSpawnPosition, _currentGroupToSpawn];
-		missionNamespace setVariable ["MissionEnemyInfo", _missionEnemyInfo, true];
-	};
-
-	//Prevent defending IA from going prone
-	if (_thisGroupType == "DefenseFOBInfantry" || _thisGroupType == "DefenseInfantry") then 
-	{
-		{
-			_x addEventHandler ["AnimStateChanged", 
-				{ 
-					params ["_unit", "_anim"]; 
-					if ((canStand _unit)&&(stance  _unit == "PRONE")) then 
-					{ 
-						_unit setUnitPos "MIDDLE"; 
-					}; 
-				}];
-		} foreach (units _currentGroupToSpawn);
-	};
-	
-	//Set IA Skills
-	[_currentGroupToSpawn, missionIASkillParam] call doSetGroupSkills;
-
-	//Adjust ACE Medic items 
-	if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then 
-	{
-		[_currentGroupToSpawn] call doAdjustACEMedic;
-	};
-
-	//Opfor group
 	if (_thisFaction == opfor) then 
 	{
 		//Setup gunsOnly 
@@ -179,6 +137,55 @@ doGenerateEnemyGroup =
 			}];
 		};
 	};
+};
+
+doGenerateEnemyGroup = 
+{
+	//Get parameters
+	params ["_thisGroupToSpawn","_thisSpawnPosition","_thisFaction","_thisGroupType"];
+
+	//Group spawn
+	_currentGroupToSpawn = [_thisSpawnPosition, _thisFaction, _thisGroupToSpawn,[],[],[],[],[], random 360] call BIS_fnc_spawnGroup;
+
+	//Optimize IA 
+	_currentGroupToSpawn enableDynamicSimulation true;
+	
+
+	//Intel Synchronization
+	if (_thisGroupType != "") then
+	{
+		_missionEnemyInfo = missionNamespace getVariable ["MissionEnemyInfo",[]];
+		_missionEnemyInfo pushBack [_thisGroupType,_thisSpawnPosition, _currentGroupToSpawn];
+		missionNamespace setVariable ["MissionEnemyInfo", _missionEnemyInfo, true];
+	};
+
+	//Prevent defending IA from going prone
+	if (_thisGroupType == "DefenseFOBInfantry" || _thisGroupType == "DefenseInfantry") then 
+	{
+		{
+			_x addEventHandler ["AnimStateChanged", 
+				{ 
+					params ["_unit", "_anim"]; 
+					if ((canStand _unit)&&(stance  _unit == "PRONE")) then 
+					{ 
+						_unit setUnitPos "MIDDLE"; 
+					}; 
+				}];
+		} foreach (units _currentGroupToSpawn);
+	};
+	
+	//Set IA Skills
+	[_currentGroupToSpawn, missionIASkillParam] call doSetGroupSkills;
+
+	//Adjust ACE Medic items 
+	if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then 
+	{
+		[_currentGroupToSpawn] call doAdjustACEMedic;
+	};
+
+	//Opfor group
+	[_thisFaction, _currentGroupToSpawn] call specifyOpforGroup;
+
 	
 	//Define specific vehicle trigger
 	if (_thisGroupType == "Car" || _thisGroupType == "LightArmored" || _thisGroupType == "HeavyArmored") then 

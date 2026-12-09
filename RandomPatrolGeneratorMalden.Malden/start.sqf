@@ -167,6 +167,7 @@ baseEnemyATGroup = [opFaction, "AT"] call getBasicUnitsGroup;
 baseEnemyDemoGroup = [opFaction, "DEMO"] call getBasicUnitsGroup;
 baseEnemyMortarGroup = baseEnemyMortarGroup_db select {_x select 1  == opFaction} select 0 select 0;
 baseEnemyVehicleGroup = baseEnemyVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
+baseShipGroup = baseShipGroup_db select {_x select 1  == opFaction} select 0 select 0;
 baseEnemyTurretGroup = ((baseEnemyTurretGroup_db select {_x#1  == opFaction})#0)#0;
 baseEnemyLightArmoredVehicleGroup = baseEnemyLightArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
 baseEnemyHeavyArmoredVehicleGroup = baseEnemyHeavyArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;

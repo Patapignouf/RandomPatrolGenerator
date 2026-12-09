@@ -627,6 +627,11 @@ publicVariable "factionInfos";
 				[_thisFac, "baseEnemyMortarGroup", [_currentStuffFaction#0]] call doSetOpfor;
 			};
 
+			//Define ships
+			_currentFactionName = format ["bluforBoat%1", _thisFac];
+			_currentStuffFaction = 	missionNamespace getVariable [_currentFactionName, []];
+			[_thisFac, "baseShipGroup", _currentStuffFaction] call doSetOpfor;
+
 			//Define vehicle
 			_currentFactionName = format ["bluforUnarmedVehicle%1", _thisFac];
 			_currentStuffFaction = 	missionNamespace getVariable [_currentFactionName, []];

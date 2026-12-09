@@ -1867,3 +1867,136 @@ checkOpforUnitInCombatAround = {
 
     _combatCount
 };
+
+
+/*
+    fn_spawnBoatPatrol.sqf
+    ----------------------------------------------------------------
+    Spawns N boats (default 2) with an OPFOR (EAST) crew that patrol
+    around a given position.
+
+    PARAMETERS:
+        0 : ARRAY            - List of boat classnames (one is picked at random per boat)
+        1 : ARRAY / OBJECT   - Center position (e.g. getMarkerPos "mrk", getPosATL player)
+        2 : NUMBER           - (optional) Patrol radius in meters        (default: 800)
+        3 : NUMBER           - (optional) Number of boats to spawn       (default: 2)
+        4 : NUMBER           - (optional) Number of waypoints per patrol (default: 5)
+
+    RETURNS:
+        ARRAY - List of [boat, group] for each boat created
+
+    EXAMPLE:
+        private _res = [
+            ["O_Boat_Armed_01_hmg_F", "O_Boat_Transport_01_F"],
+            getMarkerPos "sea_marker",
+            1000
+        ] call compile preprocessFileLineNumbers "fn_spawnBoatPatrol.sqf";
+
+    Run on the SERVER (or in singleplayer / editor).
+*/
+fn_spawnBoatPatrol =
+{
+    if (!isServer) exitWith { [] };
+
+    params [
+        ["_boatClasses",  [],      [[]]],
+        ["_centerPos",    [0,0,0], [[], objNull]],
+        ["_patrolRadius", 800,     [0]],
+        ["_boatCount",    2,       [0]],
+        ["_wpCount",      5,       [0]]
+    ];
+
+    // Also accept an object as position
+    if (_centerPos isEqualType objNull) then { _centerPos = getPosATL _centerPos; };
+
+    // Input validation
+    if (_boatClasses isEqualTo []) exitWith {
+        diag_log "[BoatPatrol] Error: classname list is empty.";
+        []
+    };
+
+    // Keep only classnames that exist in the config
+    _boatClasses = _boatClasses select { isClass (configFile >> "CfgVehicles" >> _x) };
+    if (_boatClasses isEqualTo []) exitWith {
+        diag_log "[BoatPatrol] Error: no valid classname in the list.";
+        []
+    };
+
+    // ---------------------------------------------------------------
+    // Local function: finds a position on deep enough water
+    // params: center, max radius, min radius
+    // returns [] if nothing was found
+    // ---------------------------------------------------------------
+    private _fnc_randomWaterPos = {
+        params ["_c", "_maxR", ["_minR", 0]];
+        private _res = [];
+        for "_i" from 1 to 150 do {
+            private _p = _c getPos [_minR + random (_maxR - _minR), random 360];
+            if (surfaceIsWater _p && { (getTerrainHeightASL _p) < -2 }) exitWith {
+                _res = [_p select 0, _p select 1, 0];
+            };
+        };
+        _res
+    };
+
+    private _results = [];
+
+    for "_b" from 1 to _boatCount do {
+
+        // 1) Spawn position on water (close to center first, then widen the search)
+        private _spawnPos = [_centerPos, 150, 0] call _fnc_randomWaterPos;
+        if (_spawnPos isEqualTo []) then {
+            _spawnPos = [_centerPos, _patrolRadius, 0] call _fnc_randomWaterPos;
+        };
+        if (_spawnPos isEqualTo []) then {
+            diag_log format ["[BoatPatrol] No water found near %1 for boat %2.", _centerPos, _b];
+            continue;
+        };
+
+        // 2) Create the boat
+        private _class = selectRandom _boatClasses;
+        private _boat  = createVehicle [_class, _spawnPos, [], 0, "NONE"];
+        _boat setDir (random 360);
+        _boat setPosASL [_spawnPos select 0, _spawnPos select 1, 0];
+
+        // 3) OPFOR crew
+        private _grp = createGroup [east, true];   // true = deleted when empty
+        createVehicleCrew _boat;
+        private _crew = crew _boat;
+        _crew joinSilent _grp;                     // forces the EAST side
+
+        // 4) Patrol behaviour
+        _grp setBehaviour "SAFE";
+        _grp setSpeedMode "LIMITED";
+        _grp setCombatMode "YELLOW";
+        _grp setFormation "COLUMN";
+
+        // Clear any existing waypoints
+        while { count waypoints _grp > 0 } do { deleteWaypoint ((waypoints _grp) select 0); };
+
+        // 5) Random waypoints on water around the center
+        private _firstWpPos = [];
+        for "_w" from 1 to _wpCount do {
+            private _wpPos = [_centerPos, _patrolRadius, 100] call _fnc_randomWaterPos;
+            if !(_wpPos isEqualTo []) then {
+                private _wp = _grp addWaypoint [_wpPos, 0];
+                _wp setWaypointType "MOVE";
+                _wp setWaypointCompletionRadius 50;
+                _wp setWaypointBehaviour "SAFE";
+                _wp setWaypointSpeed "LIMITED";
+                if (_firstWpPos isEqualTo []) then { _firstWpPos = _wpPos; };
+            };
+        };
+
+        // Loop the patrol
+        if !(_firstWpPos isEqualTo []) then {
+            private _cycle = _grp addWaypoint [_firstWpPos, 0];
+            _cycle setWaypointType "CYCLE";
+        };
+
+        _results pushBack [_boat, _grp];
+        diag_log format ["[BoatPatrol] Boat %1 (%2) created at %3.", _b, _class, _spawnPos];
+    };
+
+    _results
+};
