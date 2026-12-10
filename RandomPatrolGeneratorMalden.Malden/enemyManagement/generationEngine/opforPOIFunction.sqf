@@ -398,6 +398,13 @@ spawnOccupiedCity = {
 			systemChat format ['%1 Cleared', [getPos thisTrigger] call getNearestLocationName];
 			[thisTrigger getVariable 'thisPOIID', 'TERMINATE'] call RPG_fnc_conquestUpdatePOIStatus;
 			[{[15, 'RPG_ranking_objective_complete'] call doUpdateRank}] remoteExec ['call', 0];
+            _name = str (getPos thisTrigger);
+            _pos = getPos thisTrigger;
+            createMarker [_name, _pos];
+            _name setMarkerType  'selector_selectedMission';
+            _name setMarkerText  _name;
+            _name setMarkerColor 'ColorRed';
+            _name setMarkerText 'Clear';
 			deleteVehicle this;
 		";
 

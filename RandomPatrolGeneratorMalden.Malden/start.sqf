@@ -1040,6 +1040,15 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 								//Do nothing
 							};
 						}; 
+					} else 
+					{
+						_name = str (_currentLocPos);
+						_pos = _currentLocPos;
+						createMarker [_name, _pos];
+						_name setMarkerType  "selector_selectedMission";
+						_name setMarkerText  _name;
+						_name setMarkerColor "ColorRed";
+						_name setMarkerText 'Clear';
 					};
 				} else 
 				{
