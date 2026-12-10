@@ -615,7 +615,7 @@ generateOpforTown = {
 
 	// Trigger de despawn : 3000 m, agit à la désactivation
 	private _trgDespawn = createTrigger ["EmptyDetector", _currentLocPos, false];
-	_trgDespawn setTriggerArea [3000, 3000, 0, false];
+	_trgDespawn setTriggerArea [2500, 2500, 0, false];
 	_trgDespawn setTriggerActivation ["ANYPLAYER", "PRESENT", true];
 	_trgDespawn setVariable ["owner", _trgSpawn];
 	_trgDespawn setTriggerStatements [
