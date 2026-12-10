@@ -17,6 +17,8 @@
 			2: civilMainTown        (ARRAY)   main civilian town position, [] if not set yet
 			3: nextPoiId            (NUMBER)  counter used to generate unique POI ids
 			4: pois                 (ARRAY)   list of POI entries
+			5: credits              (NUMBER)  credits available to buy vehicles, etc.
+			6: forwardBase          (ARRAY)   forward Blufor base position, [] if none
 		]
 
 	POI entry layout:
@@ -37,6 +39,13 @@
 		RPG_fnc_conquestGetBlueforBase
 		RPG_fnc_conquestSetCivilTown
 		RPG_fnc_conquestGetCivilTown
+		RPG_fnc_conquestSetForwardBase
+		RPG_fnc_conquestGetForwardBase
+		RPG_fnc_conquestClearForwardBase
+		RPG_fnc_conquestSetCredits
+		RPG_fnc_conquestGetCredits
+		RPG_fnc_conquestAddCredits
+		RPG_fnc_conquestTrySpendCredits
 		RPG_fnc_conquestRegisterPOI
 		RPG_fnc_conquestUpdatePOIStatus
 		RPG_fnc_conquestGetPOI
@@ -48,7 +57,7 @@
 // ---------------------------------------------------------------------------
 
 // Version of the saved data format (bump it if the layout above changes)
-#define RPG_CQ_DATA_VERSION 1
+#define RPG_CQ_DATA_VERSION 2
 
 // Indexes of the main data array
 #define RPG_CQ_IDX_VERSION  0
@@ -56,6 +65,11 @@
 #define RPG_CQ_IDX_TOWN     2
 #define RPG_CQ_IDX_NEXT_ID  3
 #define RPG_CQ_IDX_POIS     4
+#define RPG_CQ_IDX_CREDITS  5
+#define RPG_CQ_IDX_FWD_BASE 6
+
+// Number of elements of the main data array
+#define RPG_CQ_DATA_SIZE    7
 
 // Indexes of a POI entry
 #define RPG_CQ_POI_ID       0
@@ -87,7 +101,7 @@ RPG_fnc_conquestGetProfileVarName = {
 	Return: ARRAY
 */
 RPG_fnc_conquestCreateEmptyData = {
-	[RPG_CQ_DATA_VERSION, [], [], 0, []]
+	[RPG_CQ_DATA_VERSION, [], [], 0, [], 0, []]
 };
 
 /*
@@ -120,9 +134,21 @@ RPG_fnc_conquestLoad = {
 	private _varName = call RPG_fnc_conquestGetProfileVarName;
 	private _saved = profileNamespace getVariable [_varName, []];
 
+	// Migrate data saved with format version 1 (no credits, no forward base)
+	if (
+		_saved isEqualType []
+		&& {count _saved == 5}
+		&& {(_saved select RPG_CQ_IDX_VERSION) isEqualTo 1}
+	) then {
+		_saved = +_saved;
+		_saved set [RPG_CQ_IDX_VERSION, RPG_CQ_DATA_VERSION];
+		_saved pushBack 0;   // credits
+		_saved pushBack [];  // forward base
+	};
+
 	// Validate the saved value: right type, right size, right version
 	private _isValid = _saved isEqualType []
-		&& {count _saved == 5}
+		&& {count _saved == RPG_CQ_DATA_SIZE}
 		&& {(_saved select RPG_CQ_IDX_VERSION) isEqualTo RPG_CQ_DATA_VERSION};
 
 	private _data = if (_isValid) then {
@@ -171,7 +197,7 @@ RPG_fnc_conquestReset = {
 
 /*
 	Tells whether there is a progress to resume on the current map
-	(a Blufor base or at least one POI has been stored).
+	(a Blufor base, a forward base or at least one POI has been stored).
 
 	Return: BOOL
 */
@@ -179,6 +205,7 @@ RPG_fnc_conquestHasProgress = {
 	private _data = call RPG_fnc_conquestGetData;
 
 	!((_data select RPG_CQ_IDX_BLUFOR) isEqualTo [])
+	|| {!((_data select RPG_CQ_IDX_FWD_BASE) isEqualTo [])}
 	|| {count (_data select RPG_CQ_IDX_POIS) > 0}
 };
 
@@ -248,6 +275,138 @@ RPG_fnc_conquestSetCivilTown = {
 */
 RPG_fnc_conquestGetCivilTown = {
 	+((call RPG_fnc_conquestGetData) select RPG_CQ_IDX_TOWN)
+};
+
+// ---------------------------------------------------------------------------
+// Forward Blufor base
+// ---------------------------------------------------------------------------
+
+/*
+	Stores the location of the forward Blufor base.
+	Calling it again replaces the previous location.
+
+	Params:
+		0: ARRAY or OBJECT - position of the forward base
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: BOOL - true
+*/
+RPG_fnc_conquestSetForwardBase = {
+	params ["_position", ["_autoSave", true]];
+
+	if (_position isEqualType objNull) then {
+		_position = getPosATL _position;
+	};
+
+	private _data = call RPG_fnc_conquestGetData;
+	_data set [RPG_CQ_IDX_FWD_BASE, +_position];
+
+	if (_autoSave) then { call RPG_fnc_conquestSave; };
+
+	true
+};
+
+/*
+	Returns the stored forward base location.
+	Return: ARRAY - position, or [] if there is none
+*/
+RPG_fnc_conquestGetForwardBase = {
+	+((call RPG_fnc_conquestGetData) select RPG_CQ_IDX_FWD_BASE)
+};
+
+/*
+	Removes the forward base (e.g. when it is destroyed or dismantled).
+
+	Params:
+		0: BOOL (optional, default true) - save to the profile immediately
+
+	Return: BOOL - true
+*/
+RPG_fnc_conquestClearForwardBase = {
+	params [["_autoSave", true]];
+
+	private _data = call RPG_fnc_conquestGetData;
+	_data set [RPG_CQ_IDX_FWD_BASE, []];
+
+	if (_autoSave) then { call RPG_fnc_conquestSave; };
+
+	true
+};
+
+// ---------------------------------------------------------------------------
+// Credits
+// ---------------------------------------------------------------------------
+
+/*
+	Sets the credits to an absolute value (clamped to 0 or more).
+
+	Params:
+		0: NUMBER - new amount of credits
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: NUMBER - the new amount of credits
+*/
+RPG_fnc_conquestSetCredits = {
+	params ["_amount", ["_autoSave", true]];
+
+	_amount = (round _amount) max 0;
+
+	private _data = call RPG_fnc_conquestGetData;
+	_data set [RPG_CQ_IDX_CREDITS, _amount];
+
+	if (_autoSave) then { call RPG_fnc_conquestSave; };
+
+	_amount
+};
+
+/*
+	Returns the current amount of credits (as loaded from the profile or
+	modified since).
+
+	Return: NUMBER
+*/
+RPG_fnc_conquestGetCredits = {
+	(call RPG_fnc_conquestGetData) select RPG_CQ_IDX_CREDITS
+};
+
+/*
+	Adds credits to the current amount. Use a negative value to remove credits
+	without any check (the result never goes below 0). To pay for something,
+	prefer RPG_fnc_conquestTrySpendCredits.
+
+	Params:
+		0: NUMBER - amount to add (can be negative)
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: NUMBER - the new amount of credits
+*/
+RPG_fnc_conquestAddCredits = {
+	params ["_delta", ["_autoSave", true]];
+
+	private _current = call RPG_fnc_conquestGetCredits;
+
+	[_current + _delta, _autoSave] call RPG_fnc_conquestSetCredits
+};
+
+/*
+	Spends credits only if there are enough of them (e.g. to buy a vehicle).
+
+	Params:
+		0: NUMBER - cost
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: BOOL - true if the credits were spent, false if not enough credits
+*/
+RPG_fnc_conquestTrySpendCredits = {
+	params ["_cost", ["_autoSave", true]];
+
+	private _current = call RPG_fnc_conquestGetCredits;
+
+	if (_cost < 0 || {_current < _cost}) exitWith { false };
+
+	[_current - _cost, _autoSave] call RPG_fnc_conquestSetCredits;
+
+	true
 };
 
 // ---------------------------------------------------------------------------

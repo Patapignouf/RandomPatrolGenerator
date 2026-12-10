@@ -2,6 +2,14 @@ params ['_endingName', '_forceEndSetting'];
 
 #include "..\..\engine\rankManagement\rankFunctions.sqf"
 
+
+//Save progress 
+if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) && (call RPG_fnc_conquestHasProgress)) then 
+{
+	_endingCredits = missionNameSpace getVariable ["bluforVehicleAvalaibleSpawn", 0];
+	[_endingCredits] call RPG_fnc_conquestSetCredits;
+};
+
 //Test if there is already a mission ending running 
 _isEndMissionRunning = missionNamespace getVariable ["isEndMissionRunning", false];
 

@@ -16,6 +16,8 @@
 #include "GUI\mapIndicatorGUI\triggerDisplay.sqf"
 #include "GUI\missionGUI\missionSetupGUI.sqf"
 #include "objectGenerator\vehicleXPManagement.sqf" 
+#include "objectGenerator\generationFunction.sqf";
+
 
 //Init base mission parameters 
 enableInitAttack = "EnableInitAttack" call BIS_fnc_getParamValue;
@@ -283,6 +285,9 @@ if (missionNameSpace getVariable ["forceTentFOB",1] == 1) then
 //ManageConquest resume 
 initBlueforLocationFromConquest = [];
 
+//Credit savedVariables
+_startingCredits = missionNameSpace getVariable ["bluforVehicleAvalaibleSpawnInit", 1000];
+
 if (missionNameSpace getVariable ["EnableConquestModeReset", 0] == 1) then
 {
 	//Do reset param
@@ -294,7 +299,21 @@ if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNam
 {
 	initCityLocationPosition = [] call RPG_fnc_conquestGetCivilTown;
 	initBlueforLocationFromConquest = [] call RPG_fnc_conquestGetBlueforBase;	
+	_startingCredits = [] call RPG_fnc_conquestGetCredits;
+	_advFOBLocationSaved = [] call RPG_fnc_conquestGetForwardBase;
+
+	//Restore advancedFOBLocation
+	if (count _advFOBLocationSaved != 0) then {
+		[_advFOBLocationSaved] spawn {
+			params ["_advFOBLocationSaved"];
+			waitUntil{!isNil "deployableFOBItem"};
+			deployableFOBItem setPos _advFOBLocationSaved;
+			[deployableFOBItem, deployableFOBMounted] call doSpawnAdvancedFOB;
+		};
+	};
 };
+
+
 
 alreadyUsedLocations = [];
 missionNameSpace setVariable ["missionSetupMessage", "STR_RPG_SETUP_AREA", true];
@@ -600,7 +619,6 @@ missionNameSpace setVariable ["missionSetupMessage", "STR_RPG_SETUP_BLU", true];
 
 //Define starting credits
 //Credits are needed for both support and vehicle shop
-_startingCredits = missionNameSpace getVariable ["bluforVehicleAvalaibleSpawnInit", 1000];
 missionNamespace setVariable ["bluforVehicleAvalaibleSpawn", _startingCredits, true];
 missionNamespace setVariable ["independentVehicleAvalaibleSpawn", _startingCredits, true];
 

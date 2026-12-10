@@ -15,6 +15,10 @@ setPlayerRespawnTime 99999999; //Init respawn time
 #include "GUI\qteGUI\qteFunction.sqf"
 #include "GUI\missionGUI\missionSetupGUI.sqf"
 #include "enemyManagement\generationEngine\generateCivDialogs.sqf";
+#include "objectGenerator\generationFunction.sqf";
+#include "engine\objectiveManagement\conquestMode.sqf"
+
+
 call compile preprocessFileLineNumbers "engine\challengeSystem.sqf";
 
 
