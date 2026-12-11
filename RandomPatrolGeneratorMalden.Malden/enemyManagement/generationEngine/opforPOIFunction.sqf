@@ -381,12 +381,16 @@ spawnOccupiedCity = {
                 // generate light vehicle
 				if (count baseEnemyVehicleGroup != 0) then 
 				{
-					private _safeVehicleSpawn = [_pos, 2, 200, 7, 0, 0, 0, [], [[0,0,0],[0,0,0]]] call BIS_fnc_findSafePos;
-					if !([_safeVehicleSpawn , [0,0,0]] call BIS_fnc_areEqual) then 
-					{
-						private _currentEnemyCars = [[selectRandom baseEnemyVehicleGroup], _safeVehicleSpawn, east, "Car"] call doGenerateEnemyGroup;
-                        _objects append [(vehicle (leader _currentEnemyCars))];
-					};
+                    //generate 2 minefields
+                    for [{_iV = 0}, {_iV < ((floor (_nb/4))+1)}, {_iV = _iV + 1}] do
+                    {		
+                        private _safeVehicleSpawn = [_pos, 2, 200, 7, 0, 0, 0, [], [[0,0,0],[0,0,0]]] call BIS_fnc_findSafePos;
+                        if !([_safeVehicleSpawn , [0,0,0]] call BIS_fnc_areEqual) then 
+                        {
+                            private _currentEnemyCars = [[selectRandom baseEnemyVehicleGroup], _safeVehicleSpawn, east, "Car"] call doGenerateEnemyGroup;
+                            _objects append [(vehicle (leader _currentEnemyCars))];
+                        };
+                    };
 				};
             };
         };
