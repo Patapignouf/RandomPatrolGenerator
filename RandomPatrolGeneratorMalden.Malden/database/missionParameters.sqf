@@ -701,12 +701,12 @@ enableOpforWeaponShopParam =
 rewardModeParam = 
 [
 	[	
-		[0, "Force Token"],
+		[0, "Force Token (default)"],
 		[1, "Force Items"],
-		[2, "Player can choose (default)"]
+		[2, "Player can choose"]
 	],
 	"Reward with token or items",
-	2,
+	0,
 	"rewardMode"
 ];
 
@@ -846,11 +846,11 @@ ambientOpforNumberOfGroupsParam =
 EnableConquestModeParam = 
 [
 	[	
-		[0, "Disable"],
-		[1, "Enable (default)"]
+		[0, "Disable (default)"],
+		[1, "Enable"]
 	],
 	"Enable Conquest mode",
-	1,
+	0,
 	"EnableConquestMode",
 	"Needs Populate cities settings [CQT]"
 ];

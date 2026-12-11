@@ -355,6 +355,17 @@ class DialogSetupParams
             h = 0.03 * safezoneH;
         };
 
+        // Presets button
+        class PresetsButton: RscButton
+        {
+            idc = 6204;
+            text = "Presets";
+            x = 0.45 * safezoneW + safezoneX;
+            y = 0.65 * safezoneH + safezoneY;
+            w = 0.11 * safezoneW;
+            h = 0.03 * safezoneH;
+        };
+
         // Validate button (Next)
         class ClickMe: RscButton
         {
