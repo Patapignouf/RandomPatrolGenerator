@@ -1230,6 +1230,72 @@
         <Chinese>在%1有一个迫击炮阵地</Chinese>
         <Japanese>%1に迫撃砲陣地があります</Japanese>
     </Key>
+    <Key ID="STR_RPG_INTEL_OPFORTOWN_CIV">
+        <Original>I saw hostile troops around %1</Original>
+        <English>I saw hostile troops around %1</English>
+        <French>J'ai vu des troupes hostiles dans les coins de %1</French>
+        <Spanish>Vi tropas hostiles por los alrededores de %1</Spanish>
+        <German>Ich habe feindliche Truppen in der Gegend von %1 gesehen</German>
+        <Italian>Ho visto truppe ostili nei dintorni di %1</Italian>
+        <Russian>Я видел вражеские войска в районе %1</Russian>
+        <Chinese>我在 %1 一带看到了敌军部队</Chinese>
+        <Japanese>%1 のあたりで敵部隊を見かけました</Japanese>
+    </Key>
+    <Key ID="STR_RPG_INTEL_OPFORTOWN_DOC">
+        <Original>There are troops near %1</Original>
+        <English>There are troops near %1</English>
+        <French>Il y a des troupes près de %1</French>
+        <Spanish>Hay tropas cerca de %1</Spanish>
+        <German>Es befinden sich Truppen in der Nähe von %1</German>
+        <Italian>Ci sono truppe vicino a %1</Italian>
+        <Russian>Рядом с %1 находятся войска</Russian>
+        <Chinese>%1 附近有部队</Chinese>
+        <Japanese>%1 の近くに部隊がいます</Japanese>
+    </Key>
+    <Key ID="STR_RPG_INTEL_CIVTOWN_CIV">
+        <Original>I have family in %1</Original>
+        <English>I have family in %1</English>
+        <French>J'ai de la famille à %1</French>
+        <Spanish>Tengo familia en %1</Spanish>
+        <German>Ich habe Familie in %1</German>
+        <Italian>Ho dei familiari a %1</Italian>
+        <Russian>У меня есть семья в %1</Russian>
+        <Chinese>我在 %1 有家人</Chinese>
+        <Japanese>%1 に家族がいます</Japanese>
+    </Key>
+    <Key ID="STR_RPG_INTEL_CIVTOWN_DOC">
+        <Original>There are civilians near %1</Original>
+        <English>There are civilians near %1</English>
+        <French>Il y a des civils près de %1</French>
+        <Spanish>Hay civiles cerca de %1</Spanish>
+        <German>Es befinden sich Zivilisten in der Nähe von %1</German>
+        <Italian>Ci sono civili vicino a %1</Italian>
+        <Russian>Рядом с %1 находятся гражданские лица</Russian>
+        <Chinese>%1 附近有平民</Chinese>
+        <Japanese>%1 の近くに民間人がいます</Japanese>
+    </Key>
+    <Key ID="STR_RPG_INTEL_EMPTYTOWN_CIV">
+        <Original>The town of %1 is deserted, there's nobody left</Original>
+        <English>The town of %1 is deserted, there's nobody left</English>
+        <French>La localité de %1 est déserte il n'y a plus personne</French>
+        <Spanish>La localidad de %1 está desierta, ya no queda nadie</Spanish>
+        <German>Die Ortschaft %1 ist verlassen, es ist niemand mehr da</German>
+        <Italian>La località di %1 è deserta, non c'è più nessuno</Italian>
+        <Russian>Населенный пункт %1 заброшен, там никого не осталось</Russian>
+        <Chinese>%1 镇已经荒废，里面没有人了</Chinese>
+        <Japanese>%1 の町は無人になっていて、誰も残っていません</Japanese>
+    </Key>
+    <Key ID="STR_RPG_INTEL_EMPTYTOWN_DOC">
+        <Original>Nothing to report regarding the location of %1</Original>
+        <English>Nothing to report regarding the location of %1</English>
+        <French>Rien à signaler sur la localisation de %1</French>
+        <Spanish>Sin novedad sobre la ubicación de %1</Spanish>
+        <German>Nichts zu melden über den Standort %1</German>
+        <Italian>Nulla da segnalare riguardo alla posizione di %1</Italian>
+        <Russian>По местоположению %1 докладывать нечего</Russian>
+        <Chinese>关于 %1 的位置没有任何情况可报告</Chinese>
+        <Japanese>%1 の場所に関して報告事項はありません</Japanese>
+    </Key>
     <Key ID="STR_RPG_INTEL_TURRET_CIV">
         <Original>This morning i saw a turret position near %1. Be careful.</Original>
         <English>This morning i saw a turret position near %1. Be careful.</English>

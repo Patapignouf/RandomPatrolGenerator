@@ -1030,13 +1030,22 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 							case "fullHostile":
 							{
 								[_currentLocPos, false, _thisPOIID] call generateOpforTown;
+								
+								//Add intel 
+								["OpforTown", _currentLocPos] call doAddMinorIntel;
 							};
 							case "fullCivilian":
 							{
 								[_currentLocPos, false, _thisPOIID] call generateCivilianTown;
+
+								//Add intel 
+								["CivilianTown", _currentLocPos] call doAddMinorIntel;
 							};
 							default
 							{
+								//Add intel 
+								["EmptyTown", _currentLocPos] call doAddMinorIntel;
+
 								//Do nothing
 							};
 						}; 
@@ -1047,8 +1056,9 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 						createMarker [_name, _pos];
 						_name setMarkerType  "selector_selectedMission";
 						_name setMarkerText  _name;
-						_name setMarkerColor "ColorRed";
+						_name setMarkerColor "#(0,1000,0,0.50000)";
 						_name setMarkerText 'Clear';
+						_name setMarkerSize [2.5, 2.5];
 					};
 				} else 
 				{

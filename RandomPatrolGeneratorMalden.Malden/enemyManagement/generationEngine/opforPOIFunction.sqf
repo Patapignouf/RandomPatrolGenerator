@@ -333,12 +333,14 @@ spawnOccupiedCity = {
     if (!_cleared) then {
         // Garnison
         private _nb = missionNamespace getVariable ["ambientOpforNumberOfGroups", 1];
+        private _areaSize = 1;
 
 		if (_nb == -1) then 
 		{
 			private _numberOfBuildingsAround = [_pos, 150] call countBuildingsAround;
-			
+
 			_nb = (floor (_numberOfBuildingsAround/20))+1;
+            _areaSize = _nb;
 		};
 
         for "_i" from 1 to _nb do {
@@ -363,6 +365,32 @@ spawnOccupiedCity = {
         private _before = [_pos, _outpost, 200] call generateFortifyArea;
         _objects append _before;
 
+        //Shop
+        if (random 100 < 50) then 
+        {
+            private _AmmoCachePos = ([_pos, 1, 60, 1, 0, 20, 0, [], [_pos, _pos]] call BIS_fnc_findSafePos); //Default on position center
+            private _shopBox = [_AmmoCachePos] call generateWeaponShop;
+            _objects append [_shopBox];
+        };
+
+        //Add vehicle depending of city size
+        if (random 20 <= (_areaSize+1)) then 
+        {
+            if ((missionNameSpace getVariable ["enableOpforVehicle", 0]) != 0) then 
+            {
+                // generate light vehicle
+				if (count baseEnemyVehicleGroup != 0) then 
+				{
+					private _safeVehicleSpawn = [_pos, 2, 200, 7, 0, 0, 0, [], [[0,0,0],[0,0,0]]] call BIS_fnc_findSafePos;
+					if !([_safeVehicleSpawn , [0,0,0]] call BIS_fnc_areEqual) then 
+					{
+						private _currentEnemyCars = [[selectRandom baseEnemyVehicleGroup], _safeVehicleSpawn, east, "Car"] call doGenerateEnemyGroup;
+                        _objects append [(vehicle (leader _currentEnemyCars))];
+					};
+				};
+            };
+        };
+
 		//Trigger to detect area cleared
 		private _trgClear = createTrigger ["EmptyDetector", _pos, false];
 		_trgClear setTriggerArea [200, 200, 0, false];
@@ -378,7 +406,7 @@ spawnOccupiedCity = {
 			{ deleteMarker _x; } forEach _markers;
 			_markers = [];
 
-			if (_count > 0 && { _count < 4 }) then {
+			if (_count > 0 && { _count < 5 }) then {
 				{
 					private _mName = format ['poi_%1_enemy_%2', thisTrigger getVariable ['thisPOIID', ''], _forEachIndex];
 					private _m = createMarker [_mName, getPos _x];
@@ -581,8 +609,8 @@ despawnOccupiedCity = {
 generateLivingTown = {
 	params ["_currentLocPos"];
 
-	//50% chance spawn opfor
-	if (random 100 < 50) then 
+	//65% chance spawn opfor
+	if (random 100 < 65) then 
 	{
 		if ((initBlueforLocation distance _currentLocPos > 1000) && (initCityLocation distance _currentLocPos > 1000)) then 
 		{
@@ -1407,3 +1435,34 @@ generateTurretBunker = {
 };
 
 
+generateWeaponShop = {
+    params ["_AmmoCachePos"];
+    
+    //Ammo cache 
+    private _AmmoCacheObject = createVehicle [selectRandom ["Box_FIA_Wps_F"], _AmmoCachePos, [], 0, "CAN_COLLIDE"];
+    _mustGenerateShop = (missionNameSpace getVariable ["enableOpforWeaponShop",1] == 2);
+
+    clearWeaponCargoGlobal _AmmoCacheObject;
+    clearMagazineCargoGlobal _AmmoCacheObject;
+    clearItemCargoGlobal _AmmoCacheObject;
+    clearBackpackCargoGlobal _AmmoCacheObject;
+
+    if (_mustGenerateShop) then 
+    {
+        //Add shop to the box
+        [_AmmoCacheObject, [format ["<img size='2' image='\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa'/><t size='1'>%1</t>", localize "RPG_GUI_GENERAL_WEAPON_SHOP"],{
+                params ["_object","_caller","_ID","_thisObjective"];
+                [[[false, "OPFOR"]], "GUI\weaponShopGUI\weaponShopGUI.sqf"] remoteExec ['BIS_fnc_execVM', _caller];
+            },[],10,true,false,"","_target distance _this <4"]] remoteExec ["addAction", 0, true];
+
+        //Remove weapon shop if the box has been destroyed
+        _AmmoCacheObject addEventHandler ["Killed", {
+            params ["_unit", "_killer", "_instigator", "_useEffects"];
+
+            //Remove all actions
+            [_unit] remoteExec ["removeAllEventHandlers", 0, true];
+            [_unit] remoteExec ["removeAllActions", 0, true];
+        }];
+    };
+    _AmmoCacheObject
+};

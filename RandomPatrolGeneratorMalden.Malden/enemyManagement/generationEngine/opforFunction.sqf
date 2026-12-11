@@ -478,7 +478,7 @@ destroyerBalisticMissileManager = {
 			if (_playerCount == 0) then {
 				private _selectedLuckyPlayerPos = getPos (selectRandom (allPlayers select {side _x == blufor}));
                 private _numberOfOpforInCombat = [_selectedLuckyPlayerPos] call checkOpforUnitInCombatAround;
-                if (_numberOfOpforInCombat < 3) exitWith { sleep 300};
+                if (_numberOfOpforInCombat < 3) exitWith { sleep (120)};
 				[_centerPos, _selectedLuckyPlayerPos] call doBalisticMissile;
                 [[_selectedLuckyPlayerPos], {params ["_selectedLuckyPlayerPos"]; ["STR_RPG_HC_NAME", "RPG_DESTROYER_MISSILE_INCO", mapGridPosition (_selectedLuckyPlayerPos)] call doDialog}] remoteExec ["spawn", blufor]; 
 

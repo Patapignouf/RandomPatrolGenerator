@@ -1505,3 +1505,12 @@ generateObjectiveTracker =
 	_thisObjective pushBack (getPos _thisObjectiveObject);
 	_thisObjective;
 };
+
+//Intel are defined in revealMinorIntel.sqf
+doAddMinorIntel = {
+	params ["_intelType","_intelPos", ["_intelObject", objNull]];
+
+	_missionEnemyInfo = missionNamespace getVariable ["MissionEnemyInfo",[]];
+	_missionEnemyInfo pushBack [_intelType, _intelPos, _intelObject];
+	missionNamespace setVariable ["MissionEnemyInfo", _missionEnemyInfo, true];
+};
