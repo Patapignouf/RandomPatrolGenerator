@@ -451,6 +451,13 @@ spawnOccupiedCity = {
 		_objects 
     };
 
+    //Spawn confidential document
+    if (true) then 
+    {
+        private _confidentialDocument = [[_pos] call searchPositionInBuildingsAround] call generateRewardDocument;
+        _objects append [_confidentialDocument];
+    };
+
     // Caisse de ravitaillement (sauf si déjà volée)
     if (!(_trg getVariable ["supplyTaken", false])) then {
         private _road = [_pos, 200] call BIS_fnc_nearestRoad;
@@ -539,6 +546,13 @@ spawnOccupiedCivilianCity = {
                 };
             };
         };
+    };
+
+    //Spawn confidential document
+    if (true) then 
+    {
+        private _confidentialDocument = [[_pos] call searchPositionInBuildingsAround] call generateRewardDocument;
+        _objects append [_confidentialDocument];
     };
 
     _trg setVariable ["groups", _groups];

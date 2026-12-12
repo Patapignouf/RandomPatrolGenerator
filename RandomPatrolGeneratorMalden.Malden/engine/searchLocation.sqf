@@ -52,6 +52,24 @@ searchNearestPlayer = {
 };
 
 
+searchPositionInBuildingsAround = {
+	params ["_center", ["_radius", 200]];
+
+	_result = _center;
+	//Garrison BM in a random building
+	private _allBuildings = nearestTerrainObjects [_center, ["house", "FORTRESS", "BUNKER"], _radius, false, true];
+	_allPositions = [];
+	_allBuildings apply {_allPositions append (_x buildingPos -1)};
+
+	if (count _allPositions != 0) then 
+	{
+		_result = (selectRandom _allPositions);
+	};
+	_result
+};
+
+
+
 /*
     Function: fnc_findClosestPlayerPoint
     Description: Finds the closest (point, player) pair from a given list of points

@@ -1115,16 +1115,8 @@ if (missionNameSpace getVariable ["enableOpforBMShop",1] == 1) then
 	//_boxLocation = ([_OpforFobLocation, 1, 30, 1, 0, 20, 0, [], [_OpforFobLocation, _OpforFobLocation]] call BIS_fnc_findSafePos);
 
 	_unitBM = (createGroup (civilian)) createUnit ["C_Nikos", initCityLocation, [], 0, "NONE"];
-
-	//Garrison BM in a random building
-	_allBuildings = nearestTerrainObjects [initCityLocation, ["house", "FORTRESS", "BUNKER"], 200, false, true];
-	_allPositions = [];
-	_allBuildings apply {_allPositions append (_x buildingPos -1)};
-
-	if (count _allPositions != 0) then 
-	{
-		_unitBM setPos (selectRandom _allPositions);
-	};
+	_unitBM setPos ([initCityLocation] call searchPositionInBuildingsAround);
+	
 
 	[_unitBM, ["<img size='2' image='\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa'/><t size='1'>Buy from black market</t>",{
 			params ["_object","_caller","_ID","_thisObjective"];
