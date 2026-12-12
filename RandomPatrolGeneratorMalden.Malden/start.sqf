@@ -1173,7 +1173,7 @@ if (missionNameSpace getVariable ["enableOpforBMShop",1] == 1) then
 	[["RPG_GUI_GENERAL_BM_SHOP", (getPosATL _unitBM) vectorAdd [0,0,((getPos _unitBM)#2)+3],"\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa" , [0,0,1,1]], 'GUI\3DNames\3DNames.sqf'] remoteExec ['BIS_fnc_execVM', 0, true];
 };
 
-if ((missionNameSpace getVariable ["campaignExtended", 0] == 0) || !enableCampaignMode) then 
+if (((missionNameSpace getVariable ["campaignExtended", 0] == 0) || (!enableCampaignMode)) || ((missionNameSpace getVariable ["campaignExtended", 0] == 1) && (missionNameSpace getVariable ["EnableConquestMode", 1] == 1))) then 
 {
 	for [{_i = 0}, {_i < missionLength}, {_i = _i + 1}] do //Peut être optimisé
 	{
@@ -1187,6 +1187,7 @@ if ((missionNameSpace getVariable ["campaignExtended", 0] == 0) || !enableCampai
 		};
 	};
 };
+
 
 ////////////////////////////
 ///// MissionInitSetup /////
