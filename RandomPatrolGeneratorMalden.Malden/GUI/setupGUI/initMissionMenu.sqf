@@ -236,10 +236,10 @@ _btnPresetsSetup ctrlAddEventHandler [
 	normalClose = true; 
 
 	presets = [
-		["Classic Operation", "CO", "Classic with all the objective from the start"],
-		["Classic campaign", "CC", "Classic campaign with objective generated one after another"],
-		["Free campaign", "FC" , "Campaign without objective on start, on demand"],
-		["Liberation campaign", "Campaign without objective on start but every location has been populate with side task"]
+		["Classic Operation", "CO", "Classic with all the objective from the begining. Complete the objectives to end mission.", "images\ClassicOperationMap.jpeg"],
+		["Classic campaign", "CC", "Classic campaign with objective generated one after another, end where there is no more objective to generate.", "images\ClassicCampaignMap.jpeg"],
+		["Free campaign", "FC" , "Campaign without objective on start, create task on demand. Look at the 'Ask For Mission' action on map board or tent.", "images\FreeCampaignMap.jpeg"],
+		["Conquest campaign", "LB", "Long campaign defined objective on start but every location has been populate with side task. This game mode is very similar to the well-known 'Liberation' mode from ArmA 3, featuring territory conquest, resource collection, and dynamic difficulty that scales based on points of interest.", "images\ConquestMap.jpeg"]
 	];
 
 	//Allow asynchroneous execution
@@ -262,10 +262,14 @@ _btnPresetsSetup ctrlAddEventHandler [
 		//Create dropdownlist title on the left side
 		_RcsBodyLeftDialog = _display ctrlCreate ["RscStructuredText", 6205];
 		_RcsBodyLeftDialog ctrlSetStructuredText  (parseText "");
-		_RcsBodyLeftDialog ctrlSetPosition[(0.35 * safezoneW + safezoneX),(0.30 * safezoneH + safezoneY),(0.25 * safezoneW),(0.025* safezoneH)];
+		_RcsBodyLeftDialog ctrlSetPosition[(0.35 * safezoneW + safezoneX),(0.30 * safezoneH + safezoneY),(0.25 * safezoneW),(0.20* safezoneH)];
 		_RcsBodyLeftDialog ctrlSetTextColor [1, 1, 1, 1];
 		//_RcsBodyLeftDialog ctrlSetBackgroundColor [0,0,0,0.8];
 		_RcsBodyLeftDialog ctrlCommit 0;
+
+		_ctrlPic = _display ctrlCreate ["RscPicture", 6206];
+		_ctrlPic ctrlSetPosition[(0.35 * safezoneW + safezoneX),(0.40 * safezoneH + safezoneY),(0.25 * safezoneW),(0.30* safezoneH)];
+		_ctrlPic ctrlCommit 0;
 
 		_RcsTitleDialog = _display ctrlCreate ["RscStructuredText", -1];
 		_RcsTitleDialog ctrlSetStructuredText parseText "<t size='0.5'>&#160;</t><br/><t size='1' align='center'>Presets&#160;&#160;</t>";
@@ -293,12 +297,13 @@ _btnPresetsSetup ctrlAddEventHandler [
 				//Select specific player
 				choosenPreset = (_control lbData (lbCurSel _control));
 
+				//Update description
 				private _RcsBodyLeftDescription = (ctrlParent _control) displayCtrl 6205;
-
 				_RcsBodyLeftDescription ctrlSetStructuredText  (parseText ((presets select {_x#1 == choosenPreset})#0#2));
 
-
-
+				//Update picture
+				private _ctrlPic = (ctrlParent _control) displayCtrl 6206;
+				_ctrlPic ctrlSetText  (((presets select {_x#1 == choosenPreset})#0#3));
 			}
 		}];
 
