@@ -358,12 +358,17 @@ spawnOccupiedCity = {
 			};
         };
 
-        // Fortification
-        private _outpost = [selectRandom EnemyWaveLevel_6, _pos, east, "DefenseInfantry"] call doGenerateEnemyGroup;
-        _groups pushBack _outpost;
+        // Fortification on dense cities
+        if (random 7 <= _nb) then 
+        {
+            //Generate enemy group
+            private _outpost = [selectRandom EnemyWaveLevel_6, _pos, east, "DefenseInfantry"] call doGenerateEnemyGroup;
+            _groups pushBack _outpost;
 
-        private _before = [_pos, _outpost, 200] call generateFortifyArea;
-        _objects append _before;
+            //Generate fortifications on city
+            private _before = [_pos, _outpost, 200] call generateFortifyArea;
+            _objects append _before;
+        };
 
         //Shop
         if (random 100 < 50) then 
