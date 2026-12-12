@@ -1054,7 +1054,7 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 						_name = str (_currentLocPos);
 						_pos = _currentLocPos;
 						createMarker [_name, _pos];
-						_name setMarkerType  "selector_selectedMission";
+						_name setMarkerType  "selector_selectable";
 						_name setMarkerText  _name;
 						_name setMarkerColor "#(0,1000,0,0.50000)";
 						_name setMarkerText 'Clear';
