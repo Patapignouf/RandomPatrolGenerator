@@ -470,7 +470,7 @@ destroyerBalisticMissileManager = {
 		if (_enemyCount < 3) then {
 			// Flag loop to stop immediately
 			_keepRunning = false;
-            [[initBlueforLocation], {params ["initBlueforLocation"]; ["STR_RPG_HC_NAME", "RPG_DESTROYER_CLEAR", mapGridPosition (initBlueforLocation)] call doDialog}] remoteExec ["spawn", blufor]; 
+            [[initBlueforLocation], {params ["_initBlueforLocation"]; ["STR_RPG_HC_NAME", "RPG_DESTROYER_CLEAR", mapGridPosition (_initBlueforLocation)] call doDialog}] remoteExec ["spawn", blufor]; 
 
 		} else {
 			private _playerCount = { (isPlayer _x) && {alive _x} } count _unitsInTrigger;
@@ -669,13 +669,12 @@ generateChopperHarass = {
 
 checkOpforUnitInCombatAround = {
     params [
-        ["_targetUnit", player, [objNull]],
+        ["_originPos", [0,0,0]],
         ["_radius", 1000, [0]]
     ];
 
-    if (isNull _targetUnit || {!alive _targetUnit}) exitWith { 0 };
+    // if (isNull _targetUnit || {!alive _targetUnit}) exitWith { 0 };
 
-    private _originPos = getPosATL _targetUnit;
     private _unitsInArea = allUnits inAreaArray [_originPos, _radius, _radius, 0, false];
 
     private _combatCount = {

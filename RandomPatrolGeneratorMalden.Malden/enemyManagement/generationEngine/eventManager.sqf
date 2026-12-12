@@ -76,15 +76,16 @@ while {sleep 600; true} do
 				{
 					private _closestResult = [_missionFOBRegistry] call fnc_findClosestPlayerPoint;
 					private _distance = _closestResult#2;
+					private _luckyPlayerToAttack = _closestResult#1;
 					private _FOBLocation = _closestResult#0;
-					private _positionToAttack = getPos (_closestResult#1);
+					private _positionToAttack = getPos (_luckyPlayerToAttack);
 
 					//Not distance too close or too long
 					if (_distance == -1) exitWith {_thingsHappens = false;};
 					if (_distance < 250) exitWith {_thingsHappens = false;};
 					if (_distance > 3000) exitWith {_thingsHappens = false;};
 
-					private _numberOfOpforInCombat = [_closestResult#1] call checkOpforUnitInCombatAround;
+					private _numberOfOpforInCombat = [_luckyPlayerToAttack] call checkOpforUnitInCombatAround;
 					if (_numberOfOpforInCombat < 3) exitWith {_thingsHappens = false;}; 
 
 					//Have to generate enemy wave
@@ -98,7 +99,7 @@ while {sleep 600; true} do
 				} else 
 				{
 					private _luckyPlayer = selectRandom allPlayers;					
-					private _numberOfOpforInCombat = [_luckyPlayer] call checkOpforUnitInCombatAround;
+					private _numberOfOpforInCombat = [getpos _luckyPlayer] call checkOpforUnitInCombatAround;
 					if (_numberOfOpforInCombat < 3) exitWith {_thingsHappens = false;};  // Player not detected
 					_positionToAttack = getPos _luckyPlayer;
 					_thingsHappens = false;
