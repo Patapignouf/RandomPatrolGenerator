@@ -1017,6 +1017,13 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 				};
 
 
+				//Add Roadblock 7%
+				if (random 100 < 7) then 
+				{
+					[_currentLocPos, 2] call generateRoadBlock;
+				};
+
+
 				if (_isAlreadyLinkToPOI) then 
 				{
 					_thisPOIID = _POIFoundFromSave#0#0;
