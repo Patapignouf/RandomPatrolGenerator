@@ -371,7 +371,7 @@ spawnOccupiedCity = {
         };
 
         //Shop
-        if (random 100 < 50) then 
+        if (random 10 <= _nb) then 
         {
             private _AmmoCachePos = ([_pos, 1, 60, 1, 0, 20, 0, [], [_pos, _pos]] call BIS_fnc_findSafePos); //Default on position center
             private _shopBox = [_AmmoCachePos] call generateWeaponShop;
@@ -452,7 +452,7 @@ spawnOccupiedCity = {
     };
 
     //Spawn confidential document
-    if (true) then 
+    if (random 6 <= _nb) then 
     {
         private _confidentialDocument = [[_pos] call searchPositionInBuildingsAround] call generateRewardDocument;
         _objects append [_confidentialDocument];
