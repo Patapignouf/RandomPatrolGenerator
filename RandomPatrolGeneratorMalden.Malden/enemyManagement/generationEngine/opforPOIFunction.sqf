@@ -445,10 +445,11 @@ spawnOccupiedCity = {
             _name = str (getPos thisTrigger);
             _pos = getPos thisTrigger;
             createMarker [_name, _pos];
-            _name setMarkerType  'selector_selectedMission';
+            _name setMarkerType  'selector_selectable';
             _name setMarkerText  _name;
-            _name setMarkerColor 'ColorRed';
+            _name setMarkerColor '#(0,1000,0,0.50000)';
             _name setMarkerText 'Clear';
+            _name setMarkerSize [2.5, 2.5];
 			deleteVehicle this;
 		";
 
