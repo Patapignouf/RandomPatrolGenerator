@@ -54,6 +54,8 @@ uiSleep 3;
 
 //Define player who configure mission
 //Independent leader can choose mission
+
+waitUntil {!isNil "hasPreviousConquestModeProgress"};
 waitUntil {!isNil "adminExist"};
 if (!didJIP) then 
 {

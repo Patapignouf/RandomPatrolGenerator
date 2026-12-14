@@ -36,6 +36,8 @@ waitUntil {  {getPlayerUID _x != ""} count allPlayers == count allPlayers};
 //Check server mods
 [] call doCheckRunningModsOnServer;
 
+hasPreviousConquestModeProgress = call RPG_fnc_conquestHasProgress;
+
 adminExist = false;
 //Check if there is an admin to setup the mission
 if (isMultiplayer) then 
@@ -47,6 +49,7 @@ if (isMultiplayer) then
 		};
 	} foreach (call BIS_fnc_listPlayers);
 };
+publicVariable "hasPreviousConquestModeProgress";
 publicVariable "adminExist";
 
 //Setup endmission
