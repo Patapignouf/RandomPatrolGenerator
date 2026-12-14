@@ -479,7 +479,7 @@ civSuicideBomberProbabilityParam =
 [
 	_percentages,
 	"Probability of suicide bomber",
-	0,
+	20,
 	"civSuicideBomberProbability"
 ];
 
