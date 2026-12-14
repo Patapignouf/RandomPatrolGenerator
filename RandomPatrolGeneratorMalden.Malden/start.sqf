@@ -1017,8 +1017,8 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 				};
 
 
-				//Add Roadblock 7%
-				if (random 100 < 7) then 
+				//Add Roadblock 5%
+				if (random 100 < 5) then 
 				{
 					[_currentLocPos, 2] call generateRoadBlock;
 				};
