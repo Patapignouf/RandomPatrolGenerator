@@ -30,7 +30,7 @@ profileNamespace setVariable ["RPG_avalaibleTypeOfObj", []];
 	_paramsSettingName = _x#3;
 
 	//Set default value
-	profileNamespace setVariable [_paramsSettingName, _paramsDefaultValue, true];
+	profileNamespace setVariable [_paramsSettingName, _paramsDefaultValue];
 } foreach baseParamsToManage;
 
 saveProfileNamespace;

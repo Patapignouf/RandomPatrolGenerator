@@ -57,46 +57,7 @@ uiSleep 3;
 waitUntil {!isNil "adminExist"};
 if (!didJIP) then 
 {
-	//Check if there is an admin to setup the mission
-	if (isMultiplayer && adminExist) then 
-	{
-		if (call BIS_fnc_admin != 0) then 
-		{
-			cutText ["PREPARING SETUP", "BLACK FADED", 100];
-			player setVariable ["isSetupMission", true];
-			player setVariable ["isAdmin", true, true];
-
-				waitUntil { !isNull findDisplay 46 };
-				[[], 'GUI\setupGUI\initMissionMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-		};
-	} else 
-	{
-		//Solo setup or game without  admin setup
-		if ( ({isPlayer _x && side _x == independent} count (call BIS_fnc_listPlayers) != 0 && forceBluforSetup == 0)) then 
-		{
-			if (side player == independent && player == (leader (group player))) then 
-			{
-				//Display setup menu
-				cutText ["PREPARING SETUP", "BLACK FADED", 100];
-				player setVariable ["isSetupMission", true];
-				waitUntil { !isNull findDisplay 46 };
-
-				[[], 'GUI\setupGUI\initMissionMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-			};
-		} else {
-			
-			//If there is no independent, blufor leader can choose mission
-			if (side player == blufor && player == (leader (group player))) then 
-			{
-				//Display setup menu
-				cutText ["", "BLACK FADED", 100];
-				player setVariable ["isSetupMission", true];
-
-				waitUntil { !isNull findDisplay 46 };
-				[[], 'GUI\setupGUI\initMissionMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-			};
-		};
-	};
+	[adminExist] call generationGUISetup;
 };
 
 
