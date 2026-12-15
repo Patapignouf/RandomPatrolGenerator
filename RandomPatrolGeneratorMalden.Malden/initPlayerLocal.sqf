@@ -59,7 +59,7 @@ waitUntil {!isNil "hasPreviousConquestModeProgress"};
 waitUntil {!isNil "adminExist"};
 if (!didJIP) then 
 {
-	[adminExist] call generationGUISetup;
+	[adminExist, hasPreviousConquestModeProgress] call generationGUISetup;
 };
 
 

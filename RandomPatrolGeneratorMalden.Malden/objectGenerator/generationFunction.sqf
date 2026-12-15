@@ -183,7 +183,7 @@ doSpawnAdvancedFOB = {
 
 
 generationGUISetup = {
-	params ["_adminExist"];
+	params ["_adminExist", "_hasPreviousConquestModeProgress"];
 
 	//Check if there is an admin to setup the mission
 	if (isMultiplayer && _adminExist) then 
@@ -195,7 +195,7 @@ generationGUISetup = {
 			player setVariable ["isAdmin", true, true];
 
 				waitUntil { !isNull findDisplay 46 };
-				[] call doGenerateOrResumeSetup;
+				[_hasPreviousConquestModeProgress] call doGenerateOrResumeSetup;
 		};
 	} else 
 	{
@@ -209,7 +209,7 @@ generationGUISetup = {
 				player setVariable ["isSetupMission", true];
 				waitUntil { !isNull findDisplay 46 };
 
-				[] call doGenerateOrResumeSetup;
+				[_hasPreviousConquestModeProgress] call doGenerateOrResumeSetup;
 			};
 		} else {
 			
@@ -221,7 +221,7 @@ generationGUISetup = {
 				player setVariable ["isSetupMission", true];
 
 				waitUntil { !isNull findDisplay 46 };
-				[] call doGenerateOrResumeSetup;
+				[_hasPreviousConquestModeProgress] call doGenerateOrResumeSetup;
 			};
 		};
 	};
@@ -229,7 +229,9 @@ generationGUISetup = {
 
 
 doGenerateOrResumeSetup = {
-	if (call RPG_fnc_conquestHasProgress) then 
+	params ["_hasPreviousConquestModeProgress"];
+
+	if (call RPG_fnc_conquestHasProgress && _hasPreviousConquestModeProgress) then 
 	{
 		private _result = ["Do you want to quick resume your previous campaign ?", "Confirm", true, true] call BIS_fnc_guiMessage;
 
