@@ -231,7 +231,7 @@ generationGUISetup = {
 doGenerateOrResumeSetup = {
 	params ["_hasPreviousConquestModeProgress"];
 
-	if (call RPG_fnc_conquestHasProgress && _hasPreviousConquestModeProgress) then 
+	if (_hasPreviousConquestModeProgress) then 
 	{
 		private _result = ["Do you want to quick resume your previous campaign ?", "Confirm", true, true] call BIS_fnc_guiMessage;
 
