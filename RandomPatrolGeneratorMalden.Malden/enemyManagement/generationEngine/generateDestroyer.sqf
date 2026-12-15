@@ -130,13 +130,17 @@ _rewardObject attachTo [_ship, _rewardPos];
 _rewardObject setDir _boatDir;
 
 //Spawn boat patrol 
-_resultBoatSpawn = [baseShipGroup, _pos] call fn_spawnBoatPatrol;
-if (count (_resultBoatSpawn#1) != 0) then 
+if (count baseShipGroup != 0) then 
 {
+	_resultBoatSpawn = [baseShipGroup, _pos] call fn_spawnBoatPatrol;
+	if (count (_resultBoatSpawn#1) != 0) then 
 	{
-		[opfor, _x] call specifyOpforGroup;
-	} foreach (_resultBoatSpawn apply {_x#1});
+		{
+			[opfor, _x] call specifyOpforGroup;
+		} foreach (_resultBoatSpawn apply {_x#1});
+	};
 };
+
 
 
 if (warEra != 0) then 
