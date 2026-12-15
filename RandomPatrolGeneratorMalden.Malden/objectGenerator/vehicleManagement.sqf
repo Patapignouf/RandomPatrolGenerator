@@ -670,3 +670,425 @@ spawnCarOnCity = {
 
 	_veh
 };
+
+
+
+/*
+    Function: fnc_get_randomVehicle
+
+    Description:
+        Picks a random vehicle among every vehicle available in the game
+        (CfgVehicles, scope = 2) and returns its classname with its category.
+        Static weapons / turrets, parachutes and anything that is not a
+        Car, Tank, Ship or Air vehicle are excluded.
+
+        Drones (UAV / UGV, config attribute isUav = 1) are identified and
+        flagged in the result. They keep the category of their body (a
+        drone helicopter is still a helicopter, ...), so the category and
+        the drone flag are independent.
+
+        The list of candidates is built once, then cached in missionNamespace.
+
+    Requires:
+        fnc_define_vehicleCategory (must be defined before calling this function)
+
+    Parameter(s):
+        0: ARRAY (optional) - Allowed categories. Empty array = all categories.
+           Possible values: "UnarmedCar", "ArmedCar", "Tank", "APC", "Boat",
+           "Plane", "UnarmedTransportHelicopter", "ArmedHelicopter"
+           Default: []
+        1: STRING (optional) - Drone filter. Default: "ALL"
+           "ALL"  = drones and non-drones
+           "ONLY" = drones only
+           "NONE" = no drones
+
+    Returns:
+        ARRAY - [className, category, isDrone]
+                ["", "Unknown", false] if no vehicle was found
+
+    Example:
+        private _result = [] call fnc_get_randomVehicle;
+        _result params ["_className", "_category", "_isDrone"];
+
+        // Only armed helicopters or tanks
+        private _result = [["ArmedHelicopter", "Tank"]] call fnc_get_randomVehicle;
+
+        // Drones only
+        private _result = [[], "ONLY"] call fnc_get_randomVehicle;
+
+        // Everything except drones
+        private _result = [[], "NONE"] call fnc_get_randomVehicle;
+*/
+
+fnc_get_randomVehicle = {
+    params [
+        ["_allowedCategories", [], [[]]],
+        ["_droneMode", "ALL", [""]]
+    ];
+
+    _droneMode = toUpper _droneMode;
+
+    if (isNil "fnc_define_vehicleCategory") exitWith {
+        diag_log "[fnc_get_randomVehicle] ERROR: fnc_define_vehicleCategory is not defined.";
+        ["", "Unknown", false]
+    };
+
+    // ---------------------------------------------------------------
+    // Build the list of candidates once: [[className, category, isDrone], ...]
+    // ---------------------------------------------------------------
+    private _cache = missionNamespace getVariable ["fnc_get_randomVehicle_cacheV2", []];
+
+    if (_cache isEqualTo []) then {
+        // Vehicle types we want
+        private _wantedKinds = ["Car", "Tank", "Ship", "Air"];
+
+        // Types we do not want (StaticWeapon inherits from LandVehicle, so it must be excluded explicitly)
+        private _excludedKinds = ["StaticWeapon", "ParachuteBase"];
+
+        // Only classes that can be spawned (scope = 2)
+        private _allClasses = "getNumber (_x >> 'scope') == 2" configClasses (configFile >> "CfgVehicles");
+
+        {
+            private _className = configName _x;
+
+            private _isWanted = _wantedKinds findIf { _className isKindOf _x } != -1;
+            private _isExcluded = _excludedKinds findIf { _className isKindOf _x } != -1;
+
+            if (_isWanted && {!_isExcluded}) then {
+                private _category = [_className] call fnc_define_vehicleCategory;
+
+                if (_category != "Unknown") then {
+                    // Drones (UAV / UGV) are flagged by the isUav config attribute
+                    private _isDrone = getNumber (_x >> "isUav") == 1;
+
+                    _cache pushBack [_className, _category, _isDrone];
+                };
+            };
+        } forEach _allClasses;
+
+        missionNamespace setVariable ["fnc_get_randomVehicle_cacheV2", _cache];
+    };
+
+    // ---------------------------------------------------------------
+    // Optional filters (category, drone)
+    // ---------------------------------------------------------------
+    private _candidates = _cache;
+
+    if (count _allowedCategories > 0) then {
+        _candidates = _candidates select { (_x select 1) in _allowedCategories };
+    };
+
+    switch (_droneMode) do {
+        case "ONLY": { _candidates = _candidates select { _x select 2 } };
+        case "NONE": { _candidates = _candidates select { !(_x select 2) } };
+    };
+
+    // ---------------------------------------------------------------
+    // Random pick
+    // ---------------------------------------------------------------
+    if (_candidates isEqualTo []) exitWith { ["", "Unknown", false] };
+
+    selectRandom _candidates
+};
+
+/*
+    Usage example (e.g. in the debug console, server side):
+
+    private _result = [] call fnc_get_randomVehicle;
+    _result params ["_className", "_category", "_isDrone"];
+
+    private _vehicle = createVehicle [_className, getPos player vectorAdd [0, 10, 0], [], 0, "CAN_COLLIDE"];
+    systemChat format ["Spawned %1 (%2, drone: %3)", _className, _category, _isDrone];
+*/
+
+
+
+
+
+
+/*
+    Usage example (e.g. in the debug console, server side):
+
+    private _result = [] call fnc_get_randomVehicle;
+    _result params ["_className", "_category"];
+
+    private _vehicle = createVehicle [_className, getPos player vectorAdd [0, 10, 0], [], 0, "CAN_COLLIDE"];
+    systemChat format ["Spawned %1 (%2)", _className, _category];
+*/
+
+
+
+            // "UnarmedCar"
+            // "ArmedCar"
+            // "Tank"
+            // "APC"
+            // "Boat"
+            // "Plane"
+            // "UnarmedTransportHelicopter"
+            // "ArmedHelicopter"
+            // "Unknown" (invalid classname or unsupported vehicle type)
+AddAndBroadCastVehicleUpdate = {
+	params ["_vehicleToAdd"];
+
+	_vehicleCategory = [_vehicleToAdd] call fnc_define_vehicleCategory;
+
+	switch (_vehicleCategory) do
+	{
+		case "UnarmedCar":
+			{
+				bluforUnarmedVehicle  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforUnarmedVehicle";
+			};
+		case "ArmedCar":
+			{
+				bluforArmedVehicle  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforArmedVehicle";
+			};	
+		case "APC";
+		case "Tank":
+			{
+				bluforArmoredVehicle  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforArmoredVehicle";
+			};	
+		case "Plane":
+			{
+				bluforFixedWing  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforFixedWing";
+			};
+		case "Drone":
+			{
+				bluforDrone  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforDrone";
+			};					
+		case "Boat":
+			{
+				bluforBoat  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforBoat";
+			};	
+		case "UnarmedTransportHelicopter":
+			{
+				bluforUnarmedVehicleChopper  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforUnarmedVehicleChopper";
+
+				bluforExtractVehicleChopper  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforExtractVehicleChopper";
+			};	
+		case "ArmedHelicopter":
+			{
+				bluforArmedChopper  pushBackUnique _vehicleToAdd;
+				publicVariable "bluforArmedChopper";
+			};		
+		default
+			{
+				//DO nothing
+			};
+	}; 
+};
+
+
+/*
+    Function: fnc_show_vehicleUnlocked
+
+    Description:
+        Displays a notification at the top right of the player's screen
+        showing the unlocked vehicle in a wide horizontal card: illustration
+        on the left, title, display name and category on the right. The notification slides in from the right, stays
+        on screen for a few seconds, then slides out.
+
+        No description.ext / RscTitles config is needed: the interface is
+        built dynamically on top of the built-in "RscTitleDisplayEmpty".
+
+        If a notification is already displayed, it is replaced by the new one.
+
+    Optional dependency:
+        fnc_define_vehicleCategory (used to display the vehicle category)
+
+    Parameter(s):
+        0: STRING - Vehicle classname (CfgVehicles)
+        1: NUMBER (optional) - Display duration in seconds (default: 6)
+        2: NUMBER (optional) - Size multiplier of the notification (default: 1.7)
+           1 = small, 1.7 = large, 2.2 = very large
+
+    Returns:
+        SCRIPT - Handle of the display script (scriptNull if nothing is displayed)
+
+    Example:
+        ["B_MBT_01_cannon_F"] call fnc_show_vehicleUnlocked;
+        ["B_Heli_Attack_01_dynamicLoadout_F", 8] call fnc_show_vehicleUnlocked;
+        ["B_Heli_Attack_01_dynamicLoadout_F", 8, 2.2] call fnc_show_vehicleUnlocked; // bigger
+
+        // Combined with the random vehicle function:
+        private _result = [] call fnc_get_randomVehicle;
+        [_result select 0] call fnc_show_vehicleUnlocked;
+*/
+
+fnc_show_vehicleUnlocked = {
+    params [
+        ["_className", "", [""]],
+        ["_duration", 6, [0]],
+        ["_scale", 1.7, [0]]
+    ];
+
+    // No interface on dedicated servers / headless clients
+    if (!hasInterface) exitWith { scriptNull };
+
+    private _vehicleCfg = configFile >> "CfgVehicles" >> _className;
+
+    if (_className isEqualTo "" || {!isClass _vehicleCfg}) exitWith {
+        diag_log format ["[fnc_show_vehicleUnlocked] ERROR: invalid classname '%1'.", _className];
+        scriptNull
+    };
+
+    // Replace the notification currently displayed, if any
+    private _previousHandle = missionNamespace getVariable ["fnc_show_vehicleUnlocked_handle", scriptNull];
+    if (!isNull _previousHandle) then { terminate _previousHandle };
+
+    private _handle = [_className, _vehicleCfg, _duration, _scale] spawn {
+        params ["_className", "_vehicleCfg", "_duration", "_scale"];
+
+        // -----------------------------------------------------------
+        // Data to display
+        // -----------------------------------------------------------
+        private _displayName = getText (_vehicleCfg >> "displayName");
+        if (_displayName isEqualTo "") then { _displayName = _className };
+
+        // editorPreview is the large illustration, picture is the small icon (fallback)
+        private _picture = getText (_vehicleCfg >> "editorPreview");
+        if (_picture isEqualTo "") then { _picture = getText (_vehicleCfg >> "picture") };
+
+        private _categoryLabel = "";
+        if (!isNil "fnc_define_vehicleCategory") then {
+            private _category = [_className] call fnc_define_vehicleCategory;
+
+            private _labels = createHashMapFromArray [
+                ["UnarmedCar", "Car"],
+                ["ArmedCar", "Armed car"],
+                ["Tank", "Tank"],
+                ["APC", "APC"],
+                ["Boat", "Boat"],
+                ["Plane", "Plane"],
+                ["UnarmedTransportHelicopter", "Transport helicopter"],
+                ["ArmedHelicopter", "Attack helicopter"]
+            ];
+
+            _categoryLabel = _labels getOrDefault [_category, ""];
+        };
+
+        // -----------------------------------------------------------
+        // Create the display
+        // -----------------------------------------------------------
+        private _layer = "fnc_show_vehicleUnlocked_layer" call BIS_fnc_rscLayer;
+        _layer cutRsc ["RscTitleDisplayEmpty", "PLAIN", 0, false];
+
+        private _display = displayNull;
+        waitUntil {
+            _display = uiNamespace getVariable ["RscTitleDisplayEmpty", displayNull];
+            !isNull _display
+        };
+
+        // -----------------------------------------------------------
+        // Layout (screen units)
+        // -----------------------------------------------------------
+        // Every size below is multiplied by _scale
+        private _width       = 0.42 * _scale;                 // wide horizontal card
+        private _margin      = 0.01 * _scale;
+        private _headerH     = 0.035 * _scale;
+        private _nameH       = 0.05 * _scale;
+        private _categoryH   = if (_categoryLabel isEqualTo "") then { 0 } else { 0.035 * _scale };
+
+        // Illustration on the left (16:9 image)
+        private _pictureW    = 0.18 * _scale;
+        // True 16:9 in pixels: GUI units are not square, so convert through pixelW / pixelH
+        private _pictureH    = if (_picture isEqualTo "") then { 0 } else { (_pictureW / pixelW) * (9 / 16) * pixelH };
+
+        // Texts on the right (or full width if there is no illustration)
+        private _textX       = if (_pictureH > 0) then { _margin + _pictureW + _margin } else { _margin + 0.006 * _scale };
+        private _textW       = _width - _textX - _margin;
+        private _textBlockH  = _headerH + _nameH + _categoryH;
+
+        private _height      = (_pictureH max _textBlockH) + 2 * _margin;
+
+        private _finalX      = safeZoneX + safeZoneW - _width - 0.02 * _scale;
+        private _finalY      = safeZoneY + 0.1;
+        private _slideOffset = _width + 0.1;                  // start position (off-screen, right)
+
+        private _controls = [];
+
+        // Creates a control off-screen and remembers its final position
+        private _addControl = {
+            params ["_type", "_relX", "_relY", "_w", "_h"];
+
+            private _ctrl = _display ctrlCreate [_type, -1];
+            _ctrl ctrlSetPosition [_finalX + _relX + _slideOffset, _finalY + _relY, _w, _h];
+            _ctrl ctrlCommit 0;
+
+            _controls pushBack [_ctrl, _finalX + _relX, _finalY + _relY, _w, _h];
+            _ctrl
+        };
+
+        // Background
+        private _background = ["RscText", 0, 0, _width, _height] call _addControl;
+        _background ctrlSetBackgroundColor [0, 0, 0, 0.75];
+
+        // Accent bar (left edge)
+        private _accent = ["RscText", 0, 0, 0.004 * _scale, _height] call _addControl;
+        _accent ctrlSetBackgroundColor [0.25, 0.8, 0.45, 1];
+
+        // Illustration (left, vertically centered)
+        if (_pictureH > 0) then {
+            private _pictureCtrl = ["RscPicture", _margin, (_height - _pictureH) / 2, _pictureW, _pictureH] call _addControl;
+            _pictureCtrl ctrlSetText _picture;
+        };
+
+        // Texts block (right, vertically centered)
+        private _currentY = (_height - _textBlockH) / 2;
+
+        // Header
+        private _header = ["RscText", _textX, _currentY, _textW, _headerH] call _addControl;
+        _header ctrlSetText "VEHICLE UNLOCKED";
+        _header ctrlSetFontHeight (0.028 * _scale);
+        _header ctrlSetTextColor [0.25, 0.8, 0.45, 1];
+        _currentY = _currentY + _headerH;
+
+        // Vehicle name
+        private _nameCtrl = ["RscText", _textX, _currentY, _textW, _nameH] call _addControl;
+        _nameCtrl ctrlSetText _displayName;
+        _nameCtrl ctrlSetFontHeight (0.055 * _scale);
+        _currentY = _currentY + _nameH;
+
+        // Category
+        if (_categoryH > 0) then {
+            private _categoryCtrl = ["RscText", _textX, _currentY, _textW, _categoryH] call _addControl;
+            _categoryCtrl ctrlSetText _categoryLabel;
+            _categoryCtrl ctrlSetFontHeight (0.03 * _scale);
+            _categoryCtrl ctrlSetTextColor [1, 1, 1, 0.6];
+        };
+
+        // -----------------------------------------------------------
+        // Slide in
+        // -----------------------------------------------------------
+        {
+            _x params ["_ctrl", "_posX", "_posY", "_w", "_h"];
+            _ctrl ctrlSetPosition [_posX, _posY, _w, _h];
+            _ctrl ctrlCommit 0.5;
+        } forEach _controls;
+
+        sleep (0.5 + _duration);
+
+        // -----------------------------------------------------------
+        // Slide out
+        // -----------------------------------------------------------
+        {
+            _x params ["_ctrl", "_posX", "_posY", "_w", "_h"];
+            _ctrl ctrlSetPosition [_posX + _slideOffset, _posY, _w, _h];
+            _ctrl ctrlCommit 0.5;
+        } forEach _controls;
+
+        sleep 0.5;
+        _layer cutFadeOut 0;
+    };
+
+    missionNamespace setVariable ["fnc_show_vehicleUnlocked_handle", _handle];
+
+    _handle
+};

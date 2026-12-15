@@ -305,6 +305,12 @@ if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNam
 	_startingCredits = [] call RPG_fnc_conquestGetCredits;
 	_advFOBLocationSaved = [] call RPG_fnc_conquestGetForwardBase;
 
+	//Restore vehicle unlocked
+	{
+		private	_vehicleCategory = [_x] call fnc_define_vehicleCategory;
+		[_x, _vehicleCategory] call AddAndBroadCastVehicleUpdate;
+	} foreach (call RPG_fnc_conquestGetUnlockedVehicles);
+
 	//Restore advancedFOBLocation
 	if (count _advFOBLocationSaved != 0) then {
 		[_advFOBLocationSaved] spawn {

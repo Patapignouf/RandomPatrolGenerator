@@ -867,6 +867,18 @@ EnableConquestModeResetParam =
 	""
 ];
 
+EnableConquestModeVehicleUnlockParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Unlock random vehicle on confidential document",
+	1,
+	"EnableConquestModeVehicleUnlock",
+	"Only in Conquest mode [CQT]"
+];
+
 WeatherSettingParam = 
 [
 	[	
@@ -1285,6 +1297,7 @@ baseParamsToManage = [
 	addAmbientOpforLocParam, 
 	EnableConquestModeParam,
 	EnableConquestModeResetParam,
+	EnableConquestModeVehicleUnlockParam,
 	ambientOpforNumberOfGroupsParam, 
 	enableFurnitureParam, 
 	linkXPWithTokenParam, 
@@ -1428,6 +1441,7 @@ baseMissionParamToManage = [
 	missionAreaSizeParam, 
 	EnableConquestModeParam,
 	EnableConquestModeResetParam,
+	EnableConquestModeVehicleUnlockParam,
 
 	//Defense objective
 	missionDefenseTitle,
