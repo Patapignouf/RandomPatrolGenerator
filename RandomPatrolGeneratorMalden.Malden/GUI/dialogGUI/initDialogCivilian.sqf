@@ -66,13 +66,37 @@ _RcsButtonObjective ctrlAddEventHandler[ "ButtonClick",
 		//Check if this unit can give intel
 		_reveal = (missionNamespace getVariable ["TAG_fnc_civsAsked",0]) >= 1;//will return true on the third unit
 		if (_reveal) exitWith {
-			//Reveal objective to the player
-			_mainPlayerSide = blufor;
-			if ({isPlayer _x && side _x == independent} count allUnits != 0) then 
+			if ((missionNameSpace getVariable ["EnableConquestMode", 1] != 1) || (missionNameSpace getVariable ["addAmbientOpforLoc", 1] != 1)) then 
 			{
-				_mainPlayerSide = independent;
+				//Reveal objective to the player
+				_mainPlayerSide = blufor;
+				if ({isPlayer _x && side _x == independent} count allUnits != 0) then 
+				{
+					_mainPlayerSide = independent;
+				};
+				[player, [], _mainPlayerSide] execVM 'engine\objectiveManagement\revealObjective.sqf';
+
+			} else 
+			{
+
+				if (count (missionNamespace getVariable ["missionUncompletedObjectives",[]]) == 0) then 
+				{
+					[[player], 
+						{
+							params ["_unit"];
+
+							[] call doGenerateObjectiveOnConquest;
+
+							private _mainPlayerSide = blufor;
+							if ({isPlayer _x && side _x == independent} count allUnits != 0) then 
+							{
+								_mainPlayerSide = independent;
+							};
+							[_unit, [], _mainPlayerSide] execVM 'engine\objectiveManagement\revealObjective.sqf';
+						}
+					] remoteExec ["spawn", 2];
+				};
 			};
-			[player, [], _mainPlayerSide] execVM 'engine\objectiveManagement\revealObjective.sqf';
 
 			missionNamespace setVariable ["TAG_fnc_civsAsked",(round random 1),true];
 		};

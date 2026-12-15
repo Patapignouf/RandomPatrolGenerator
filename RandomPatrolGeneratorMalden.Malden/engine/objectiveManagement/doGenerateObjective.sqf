@@ -236,6 +236,34 @@ generateRewardDocument = {
 		}
 		] remoteExec ["spawn", 0]; 
 
+		//Try to unlock vehicle
+		if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) && (missionNameSpace getVariable ["EnableConquestModeVehicleUnlock", 1] == 1)) then 
+		{
+			_result = [] call fnc_get_randomVehicle;
+			if (count _result != 0) then 
+			{
+				[[_result], 
+				{
+					params ["_result"];
+
+					//Unlock in conquest mode
+					[_result#0] call RPG_fnc_conquestUnlockVehicle;
+
+					//Broadcast new variables
+					[_result#0, _result#1] call AddAndBroadCastVehicleUpdate;
+
+					//Display result
+					[[_result], 
+					{
+						params ["_result"];
+						[_result#0] call fnc_show_vehicleUnlocked;   
+					}
+					] remoteExec ["spawn", 0]; 
+				}
+				] remoteExec ["spawn", 2];
+			};
+		};
+
 		//Manage respawn and delete object
 		deleteVehicle _object;
 		if ((["Respawn",1] call BIS_fnc_getParamValue) == 1) then 
@@ -1537,3 +1565,39 @@ doAddMinorIntel = {
 	_missionEnemyInfo pushBack [_intelType, _intelPos, _intelObject];
 	missionNamespace setVariable ["MissionEnemyInfo", _missionEnemyInfo, true];
 };
+
+
+isFarFromExistingObjective = {
+	params ["_positionToCheck", ["_distance", 250]];
+
+	private _UncompletedObjective = missionNamespace getVariable ["missionUncompletedObjectives",[]];
+	private _UncompletedObjectivePositionList = _UncompletedObjective apply {
+		if (count _x > 3) then 
+		{
+			_x#3
+		} else 
+		{
+			[0,0,0]
+		};
+	};
+
+	_UncompletedObjectivePositionListFromDistance = _UncompletedObjectivePositionList select { _x distance _positionToCheck < _distance};
+	
+	(count _UncompletedObjectivePositionListFromDistance == 0)
+};
+
+
+
+doGenerateObjectiveOnConquest = {
+	private _listOfPotentialLocations = (call RPG_fnc_conquestGetPOIs) select {_x#1 == "fullHostile" && _x#3 != "TERMINATE"};
+
+	if (count _listOfPotentialLocations != 0) then 
+	{
+		private _selectedPosLocation = (selectRandom _listOfPotentialLocations)#2;
+		private _numberOfObjectivePerLocation = missionNameSpace getVariable ["objectivePerLocation", 1];;
+		private _objectiveTypeArray = ["ammo", "hvt", "bomb", "clearArea", "informant", "collectIntel", "captureFlag", "hostage", "takeAndHold"];
+
+		//Generate objective
+		[_objectiveTypeArray, [_selectedPosLocation], _numberOfObjectivePerLocation, false] call generateObjectives;
+	};
+}; 

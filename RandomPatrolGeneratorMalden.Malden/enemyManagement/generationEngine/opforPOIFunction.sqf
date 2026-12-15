@@ -330,9 +330,9 @@ spawnOccupiedCity = {
     private _objects  = [];
     private _cleared  = _trg getVariable ["cleared", false];
     private _nb = missionNamespace getVariable ["ambientOpforNumberOfGroups", 1];
+    private _isFarFromExistingObjective = [_pos] call isFarFromExistingObjective;
 
-
-    if (!_cleared) then {
+    if (!_cleared && _isFarFromExistingObjective) then {
         // Garnison
         private _areaSize = 1;
 
@@ -515,8 +515,10 @@ spawnOccupiedCivilianCity = {
     private _groups   = [];
     private _objects  = [];
     private _cleared  = _trg getVariable ["cleared", false];
+    private _isFarFromExistingObjective = [_pos] call isFarFromExistingObjective;
 
-    if (!_cleared) then {
+
+    if (!_cleared && _isFarFromExistingObjective) then {
         // Garnison
         private _nb = 2; //2 groups of civilian
         for "_i" from 1 to _nb do {
@@ -529,26 +531,26 @@ spawnOccupiedCivilianCity = {
 				_groupAfterGarrison apply {_groups pushBackUnique _x}; 
 			};
         };
-    };
 
-    //Spawn civilian vehicle
-    if (count civilianTruck != 0) then 
-    {
-        for [{_i = 0}, {_i <= 2}, {_i = _i + 1}] do //Peut être optimisé
+        //Spawn civilian vehicle
+        if (count civilianTruck != 0) then 
         {
+            for [{_i = 0}, {_i <= 2}, {_i = _i + 1}] do //Peut être optimisé
+            {
 
-            _currentTruckType = selectRandom civilianTruck;
-            private _spawnVehicleToBackup = [_currentTruckType, _pos, 100] call spawnCarOnCity;	
-            _objects pushBack _spawnVehicleToBackup;
-            
-            //Clean vehicle if spawn is not successful
-            [_spawnVehicleToBackup] spawn {
-                params ["_spawnVehicleToBackup"];
+                _currentTruckType = selectRandom civilianTruck;
+                private _spawnVehicleToBackup = [_currentTruckType, _pos, 100] call spawnCarOnCity;	
+                _objects pushBack _spawnVehicleToBackup;
+                
+                //Clean vehicle if spawn is not successful
+                [_spawnVehicleToBackup] spawn {
+                    params ["_spawnVehicleToBackup"];
 
-                sleep 3;
-                if (!(alive _spawnVehicleToBackup)) then 
-                {
-                    deleteVehicle _spawnVehicleToBackup;
+                    sleep 3;
+                    if (!(alive _spawnVehicleToBackup)) then 
+                    {
+                        deleteVehicle _spawnVehicleToBackup;
+                    };
                 };
             };
         };

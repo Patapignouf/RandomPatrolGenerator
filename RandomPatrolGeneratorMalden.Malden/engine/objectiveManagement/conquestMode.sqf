@@ -19,6 +19,7 @@
 			4: pois                 (ARRAY)   list of POI entries
 			5: credits              (NUMBER)  credits available to buy vehicles, etc.
 			6: forwardBase          (ARRAY)   forward Blufor base position, [] if none
+			7: unlockedVehicles     (ARRAY)   class names (STRING) of vehicles unlocked so far
 		]
 
 	POI entry layout:
@@ -46,6 +47,12 @@
 		RPG_fnc_conquestGetCredits
 		RPG_fnc_conquestAddCredits
 		RPG_fnc_conquestTrySpendCredits
+		RPG_fnc_conquestUnlockVehicle
+		RPG_fnc_conquestUnlockVehicles
+		RPG_fnc_conquestLockVehicle
+		RPG_fnc_conquestIsVehicleUnlocked
+		RPG_fnc_conquestGetUnlockedVehicles
+		RPG_fnc_conquestSetUnlockedVehicles
 		RPG_fnc_conquestRegisterPOI
 		RPG_fnc_conquestUpdatePOIStatus
 		RPG_fnc_conquestGetPOI
@@ -57,7 +64,7 @@
 // ---------------------------------------------------------------------------
 
 // Version of the saved data format (bump it if the layout above changes)
-#define RPG_CQ_DATA_VERSION 2
+#define RPG_CQ_DATA_VERSION 3
 
 // Indexes of the main data array
 #define RPG_CQ_IDX_VERSION  0
@@ -67,9 +74,10 @@
 #define RPG_CQ_IDX_POIS     4
 #define RPG_CQ_IDX_CREDITS  5
 #define RPG_CQ_IDX_FWD_BASE 6
+#define RPG_CQ_IDX_VEHICLES 7
 
 // Number of elements of the main data array
-#define RPG_CQ_DATA_SIZE    7
+#define RPG_CQ_DATA_SIZE    8
 
 // Indexes of a POI entry
 #define RPG_CQ_POI_ID       0
@@ -101,7 +109,7 @@ RPG_fnc_conquestGetProfileVarName = {
 	Return: ARRAY
 */
 RPG_fnc_conquestCreateEmptyData = {
-	[RPG_CQ_DATA_VERSION, [], [], 0, [], 0, []]
+	[RPG_CQ_DATA_VERSION, [], [], 0, [], 0, [], []]
 };
 
 /*
@@ -134,16 +142,28 @@ RPG_fnc_conquestLoad = {
 	private _varName = call RPG_fnc_conquestGetProfileVarName;
 	private _saved = profileNamespace getVariable [_varName, []];
 
-	// Migrate data saved with format version 1 (no credits, no forward base)
+	// Migrate older formats step by step (1 -> 2 -> 3)
+	// Version 1 -> 2: credits and forward base were added
 	if (
 		_saved isEqualType []
 		&& {count _saved == 5}
 		&& {(_saved select RPG_CQ_IDX_VERSION) isEqualTo 1}
 	) then {
 		_saved = +_saved;
-		_saved set [RPG_CQ_IDX_VERSION, RPG_CQ_DATA_VERSION];
+		_saved set [RPG_CQ_IDX_VERSION, 2];
 		_saved pushBack 0;   // credits
 		_saved pushBack [];  // forward base
+	};
+
+	// Version 2 -> 3: unlocked vehicles were added
+	if (
+		_saved isEqualType []
+		&& {count _saved == 7}
+		&& {(_saved select RPG_CQ_IDX_VERSION) isEqualTo 2}
+	) then {
+		_saved = +_saved;
+		_saved set [RPG_CQ_IDX_VERSION, 3];
+		_saved pushBack [];  // unlocked vehicles
 	};
 
 	// Validate the saved value: right type, right size, right version
@@ -407,6 +427,140 @@ RPG_fnc_conquestTrySpendCredits = {
 	[_current - _cost, _autoSave] call RPG_fnc_conquestSetCredits;
 
 	true
+};
+
+// ---------------------------------------------------------------------------
+// Unlocked vehicles
+// ---------------------------------------------------------------------------
+
+/*
+	Unlocks a vehicle for the campaign. Does nothing if it is already unlocked.
+	Class names are compared case-insensitively (as Arma does) and stored as given.
+
+	Params:
+		0: STRING - vehicle class name (e.g. "B_MRAP_01_hmg_F")
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: BOOL - true if newly unlocked, false if already unlocked or invalid class name
+*/
+RPG_fnc_conquestUnlockVehicle = {
+	params ["_className", ["_autoSave", true]];
+
+	if !(_className isEqualType "") exitWith { false };
+	if (_className isEqualTo "") exitWith { false };
+
+	// Already unlocked: nothing to do
+	if ([_className] call RPG_fnc_conquestIsVehicleUnlocked) exitWith { false };
+
+	private _data = call RPG_fnc_conquestGetData;
+	(_data select RPG_CQ_IDX_VEHICLES) pushBack _className;
+
+	if (_autoSave) then { call RPG_fnc_conquestSave; };
+
+	true
+};
+
+/*
+	Unlocks several vehicles at once, with a single write to the profile.
+
+	Params:
+		0: ARRAY of STRING - vehicle class names
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: NUMBER - how many vehicles were newly unlocked
+*/
+RPG_fnc_conquestUnlockVehicles = {
+	params ["_classNames", ["_autoSave", true]];
+
+	private _count = 0;
+
+	{
+		// Do not save on each vehicle, save once at the end
+		if ([_x, false] call RPG_fnc_conquestUnlockVehicle) then {
+			_count = _count + 1;
+		};
+	} forEach _classNames;
+
+	if (_autoSave && {_count > 0}) then { call RPG_fnc_conquestSave; };
+
+	_count
+};
+
+/*
+	Removes a vehicle from the unlocked list (e.g. a campaign setback).
+
+	Params:
+		0: STRING - vehicle class name
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: BOOL - true if it was unlocked and has been removed, false otherwise
+*/
+RPG_fnc_conquestLockVehicle = {
+	params ["_className", ["_autoSave", true]];
+
+	private _data = call RPG_fnc_conquestGetData;
+	private _vehicles = _data select RPG_CQ_IDX_VEHICLES;
+
+	private _lowerName = toLower _className;
+	private _index = _vehicles findIf { (toLower _x) isEqualTo _lowerName };
+
+	if (_index < 0) exitWith { false };
+
+	_vehicles deleteAt _index;
+
+	if (_autoSave) then { call RPG_fnc_conquestSave; };
+
+	true
+};
+
+/*
+	Tells whether a vehicle is unlocked.
+
+	Params:
+		0: STRING - vehicle class name
+
+	Return: BOOL
+*/
+RPG_fnc_conquestIsVehicleUnlocked = {
+	params ["_className"];
+
+	private _vehicles = (call RPG_fnc_conquestGetData) select RPG_CQ_IDX_VEHICLES;
+	private _lowerName = toLower _className;
+
+	(_vehicles findIf { (toLower _x) isEqualTo _lowerName }) >= 0
+};
+
+/*
+	Returns a copy of the list of unlocked vehicles.
+
+	Return: ARRAY of STRING
+*/
+RPG_fnc_conquestGetUnlockedVehicles = {
+	+((call RPG_fnc_conquestGetData) select RPG_CQ_IDX_VEHICLES)
+};
+
+/*
+	Replaces the whole list of unlocked vehicles (duplicates and invalid
+	entries are discarded).
+
+	Params:
+		0: ARRAY of STRING - vehicle class names
+		1: BOOL (optional, default true) - save to the profile immediately
+
+	Return: NUMBER - number of vehicles in the new list
+*/
+RPG_fnc_conquestSetUnlockedVehicles = {
+	params ["_classNames", ["_autoSave", true]];
+
+	private _data = call RPG_fnc_conquestGetData;
+
+	// Start from an empty list, then unlock each class name (handles duplicates)
+	_data set [RPG_CQ_IDX_VEHICLES, []];
+	[_classNames, false] call RPG_fnc_conquestUnlockVehicles;
+
+	if (_autoSave) then { call RPG_fnc_conquestSave; };
+
+	count (_data select RPG_CQ_IDX_VEHICLES)
 };
 
 // ---------------------------------------------------------------------------
