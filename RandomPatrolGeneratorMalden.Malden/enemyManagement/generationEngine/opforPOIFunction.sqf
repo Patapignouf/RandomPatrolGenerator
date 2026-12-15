@@ -329,10 +329,11 @@ spawnOccupiedCity = {
     private _groups   = [];
     private _objects  = [];
     private _cleared  = _trg getVariable ["cleared", false];
+    private _nb = missionNamespace getVariable ["ambientOpforNumberOfGroups", 1];
+
 
     if (!_cleared) then {
         // Garnison
-        private _nb = missionNamespace getVariable ["ambientOpforNumberOfGroups", 1];
         private _areaSize = 1;
 
 		if (_nb == -1) then 
@@ -413,16 +414,20 @@ spawnOccupiedCity = {
 		_trgClear setTriggerActivation ["EAST", "PRESENT", false];
 		_trgClear setVariable ["thisPOIID", _thisPOIID];
 		_trgClear setVariable ["clearMarkers", []];
+        _trgClear setVariable ["RPG_Location_OpforGroups", _nb];
+
 
 		private _cond = "
 			private _aliveEast = thisList select { side _x isEqualTo east && alive _x };
 			private _count = count _aliveEast;
 			private _markers = thisTrigger getVariable ['clearMarkers', []];
+            private _nbOpforGroups = thisTrigger getVariable ['RPG_Location_OpforGroups', 1];
+
 
 			{ deleteMarker _x; } forEach _markers;
 			_markers = [];
 
-			if (_count > 0 && { _count < 5 }) then {
+			if (_count > 0 && { _count < (2*_nbOpforGroups) }) then {
 				{
 					private _mName = format ['poi_%1_enemy_%2', thisTrigger getVariable ['thisPOIID', ''], _forEachIndex];
 					private _m = createMarker [_mName, getPos _x];
