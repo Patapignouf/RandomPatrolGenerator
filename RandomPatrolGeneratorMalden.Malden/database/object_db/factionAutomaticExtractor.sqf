@@ -171,7 +171,7 @@ publicVariable "factionInfos";
 					missionNamespace setVariable [_currentFactionName, _currentCivMans]; 
 				} else 
 				{
-					if !(["unarmed", _cfgName, false] call BIS_fnc_inString || ["story", _cfgName, false] call BIS_fnc_inString || ["story", ((_cfgVehName >> "editorSubcategory") call BIS_fnc_GetCfgData), false] call BIS_fnc_inString || ["survivor", _cfgName, false] call BIS_fnc_inString) then 
+					if !(["unarmed", _cfgName, false] call BIS_fnc_inString || ["story", _cfgName, false] call BIS_fnc_inString || ["story", ((_cfgVehName >> "editorSubcategory") call BIS_fnc_GetCfgData), false] call BIS_fnc_inString || ["survivor", _cfgName, false] call BIS_fnc_inString || ["_parade_", _cfgName, false] call BIS_fnc_inString) then 
 					{		
 						_thisRole = ((_cfgVehName >> "role") call BIS_fnc_GetCfgData);
 
@@ -626,6 +626,20 @@ publicVariable "factionInfos";
 			{
 				[_thisFac, "baseEnemyMortarGroup", [_currentStuffFaction#0]] call doSetOpfor;
 			};
+
+			//Define ships
+			_currentFactionName = format ["bluforBoat%1", _thisFac];
+			_currentStuffFaction = 	missionNamespace getVariable [_currentFactionName, []];
+
+			//Remove submarines from opfor factions
+			{
+				if ((([configFile >> "CfgVehicles" >> _x, true] call BIS_fnc_returnParents) findIf {"SDV_01_base_F" == (_x)} != -1)) then 
+				{
+					_currentStuffFaction = _currentStuffFaction - [_x];
+				};
+			} foreach _currentStuffFaction;
+
+			[_thisFac, "baseShipGroup", _currentStuffFaction] call doSetOpfor;
 
 			//Define vehicle
 			_currentFactionName = format ["bluforUnarmedVehicle%1", _thisFac];

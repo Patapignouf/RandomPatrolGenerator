@@ -1,3 +1,4 @@
 build/
+AIImageResources/
 *.code-workspace
 .vscode/settings.json

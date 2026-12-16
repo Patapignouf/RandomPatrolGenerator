@@ -769,3 +769,136 @@ parseOpforFaction =
 
 	checkFinishOpforFaction = true;
 };
+
+
+
+
+/*
+    Function: fnc_define_vehicleCategory
+
+    Description:
+        Returns the category of a vehicle from its classname.
+
+    Parameter(s):
+        0: STRING - Vehicle classname (CfgVehicles)
+
+    Returns:
+        STRING - One of:
+            "UnarmedCar"
+            "ArmedCar"
+            "Tank"
+            "APC"
+            "Boat"
+            "Plane"
+            "UnarmedTransportHelicopter"
+            "ArmedHelicopter"
+            "Drone" (any UAV / UGV, whatever its body: air, land or sea)
+            "Unknown" (invalid classname or unsupported vehicle type)
+
+    Example:
+        ["B_MBT_01_cannon_F"] call fnc_define_vehicleCategory;        // "Tank"
+        ["B_APC_Wheeled_01_cannon_F"] call fnc_define_vehicleCategory; // "APC"
+        ["B_MRAP_01_hmg_F"] call fnc_define_vehicleCategory;          // "ArmedCar"
+        ["B_MRAP_01_F"] call fnc_define_vehicleCategory;              // "UnarmedCar"
+        ["B_Heli_Attack_01_dynamicLoadout_F"] call fnc_define_vehicleCategory; // "ArmedHelicopter"
+        ["B_UAV_02_dynamicLoadout_F"] call fnc_define_vehicleCategory;          // "Drone"
+*/
+
+fnc_define_vehicleCategory = {
+    params [["_className", "", [""]]];
+
+    private _vehicleCfg = configFile >> "CfgVehicles" >> _className;
+
+    // Invalid classname
+    if (_className isEqualTo "" || {!isClass _vehicleCfg}) exitWith { "Unknown" };
+
+    // ---------------------------------------------------------------
+    // Drones (UAV / UGV): checked FIRST, because a drone also inherits
+    // from Helicopter, Plane, Car, Tank, ... and would be misclassified
+    // ---------------------------------------------------------------
+    if (getNumber (_vehicleCfg >> "isUav") == 1) exitWith { "Drone" };
+
+    // ---------------------------------------------------------------
+    // Helper: returns true if the vehicle has real armament
+    // (driver weapons + weapons of every turret, via BIS_fnc_allTurrets)
+    // ---------------------------------------------------------------
+    private _hasRealWeapons = {
+        params ["_class"];
+
+        // Weapons that do not count as armament
+        private _ignoredWeapons = [
+            "CMFlareLauncher",
+            "CarHorn",
+            "SmokeLauncher",
+            "Laserdesignator_mounted"
+        ];
+        private _cfgWeapons = configFile >> "CfgWeapons";
+
+        // Weapons of the vehicle itself (driver / pilot)
+        private _weapons = getArray (configFile >> "CfgVehicles" >> _class >> "weapons");
+
+        // Weapons of every turret (cargo / FFV turrets excluded)
+        {
+            private _turretCfg = [_class, _x] call BIS_fnc_turretConfig;
+            _weapons append getArray (_turretCfg >> "weapons");
+        } forEach ([_class, false] call BIS_fnc_allTurrets);
+
+        _weapons findIf {
+            private _weapon = _x;
+            _ignoredWeapons findIf { _weapon isKindOf [_x, _cfgWeapons] } == -1
+        } != -1
+    };
+
+    // ---------------------------------------------------------------
+    // Helicopters : armed or unarmed transport
+    // ---------------------------------------------------------------
+    if (_className isKindOf "Helicopter") exitWith {
+        if ([_className] call _hasRealWeapons) then {
+            "ArmedHelicopter"
+        } else {
+            "UnarmedTransportHelicopter"
+        }
+    };
+
+    // ---------------------------------------------------------------
+    // Planes
+    // ---------------------------------------------------------------
+    if (_className isKindOf "Plane") exitWith { "Plane" };
+
+    // ---------------------------------------------------------------
+    // Boats
+    // ---------------------------------------------------------------
+    if (_className isKindOf "Ship") exitWith { "Boat" };
+
+    // ---------------------------------------------------------------
+    // APCs (must be checked BEFORE Tank and Car:
+    // tracked APCs inherit from Tank, wheeled APCs inherit from Car)
+    // ---------------------------------------------------------------
+    private _apcBaseClasses = [
+        "Wheeled_APC_F",           // Marshall, Marid, Gorgon, ...
+        "APC_Tracked_01_base_F",   // Panther, Bobcat, ...
+        "APC_Tracked_02_base_F",   // Cheetah / Kuma-like APC family
+        "APC_Tracked_03_base_F"    // Mora / FV-720
+    ];
+
+    if (_apcBaseClasses findIf { _className isKindOf _x } != -1) exitWith { "APC" };
+
+    // ---------------------------------------------------------------
+    // Tanks
+    // ---------------------------------------------------------------
+    if (_className isKindOf "Tank") exitWith { "Tank" };
+
+    // ---------------------------------------------------------------
+    // Cars : armed or unarmed
+    // ---------------------------------------------------------------
+    if (_className isKindOf "Car") exitWith {
+        if ([_className] call _hasRealWeapons) then {
+            "ArmedCar"
+        } else {
+            "UnarmedCar"
+        }
+    };
+
+    // Anything else (men, static weapons, parachutes, ...)
+    "Unknown"
+};

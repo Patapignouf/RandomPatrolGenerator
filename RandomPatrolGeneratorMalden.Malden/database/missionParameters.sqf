@@ -237,14 +237,27 @@ enableObjectiveExactLocationParam =
 [
 	[	
 		[0, "None (default)"],
-		[1, "Near (WIP)"],
-		[2, "Exact"]
+		[1, "Near (Arcade)"],
+		[2, "Exact (Arcade)"]
 	],
 	"Objective location markers",
 	0,
 	"enableObjectiveExactLocation",
 	"None for immersion"
 ];
+
+enableAggressiveMonstersParam = 
+[
+	[	
+		[0, "None (default)"],
+		[1, "Near (Arcade)"]
+	],
+	"Enable monsters aggressive behaviour",
+	0,
+	"enableAggressiveMonsters",
+	"None for immersion"
+];
+
 
 enableRegularIncomeParam = 
 [
@@ -346,6 +359,19 @@ enableAccessoriesRestrictionParam =
 	"enableAccessoriesRestriction",
 	"Recommended enabled"
 ];
+
+showScoreOnMissionCompleteParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Mission progression recap",
+	1,
+	"showScoreOnMissionComplete",
+	"Show recap on mission's end"
+];
+
 
 enableQTEParam = 
 [
@@ -453,7 +479,7 @@ civSuicideBomberProbabilityParam =
 [
 	_percentages,
 	"Probability of suicide bomber",
-	0,
+	20,
 	"civSuicideBomberProbability"
 ];
 
@@ -461,6 +487,19 @@ _percentages = [];
 for "_i" from 1 to 100 do {
     _percentages pushBack [_i, format ["%1 objectives needed", _i]];
 };
+
+campaignExtendedParam = 
+[
+	[	
+		[0, "Normal (default)"],
+		[1, "Extended"]
+	],	
+	"Campaign type",
+	0,
+	"campaignExtended",
+	"Extended to ask for missions"
+];
+
 
 maxObjectivesGeneratedSettingParam = 
 [
@@ -662,12 +701,12 @@ enableOpforWeaponShopParam =
 rewardModeParam = 
 [
 	[	
-		[0, "Force Token"],
+		[0, "Force Token (default)"],
 		[1, "Force Items"],
-		[2, "Player can choose (default)"]
+		[2, "Player can choose"]
 	],
 	"Reward with token or items",
-	2,
+	0,
 	"rewardMode"
 ];
 
@@ -693,6 +732,19 @@ enableChallengeModParam =
 	"enableChallengeMod",
 	"Arcade only"
 ];
+
+enableAccuracyTrackParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Enable accuracy tracking",
+	1,
+	"enableAccuracyTrack",
+	"Arcade only"
+];
+
 
 vehicleLockedDefaultParam = 
 [
@@ -771,7 +823,7 @@ addAmbientOpforLocParam =
 		[0, "Disable"],
 		[1, "Enable (default)"]
 	],
-	"Populate cities with opfor",
+	"Populate cities with opfor [CQT]",
 	1,
 	"addAmbientOpforLoc"
 ];
@@ -779,15 +831,52 @@ addAmbientOpforLocParam =
 ambientOpforNumberOfGroupsParam = 
 [
 	[	
-		[1, "1 group (default)"],
+		[-1, "Auto scale (default)"],
+		[1, "1 group"],
 		[2, "2 groups"],
 		[3, "3 groups"],
 		[4, "4 groups"]
 	],
 	"Number of opfor groups by city",
-	1,
+	-1,
 	"ambientOpforNumberOfGroups",
 	"A group is about 8 men"
+];
+
+EnableConquestModeParam = 
+[
+	[	
+		[0, "Disable (default)"],
+		[1, "Enable"]
+	],
+	"Enable Conquest mode",
+	0,
+	"EnableConquestMode",
+	"Needs Populate cities settings [CQT]"
+];
+
+EnableConquestModeResetParam = 
+[
+	[	
+		[0, "Disable (default)"],
+		[1, "Enable"]
+	],
+	"Reset Conquest Mode Progress",
+	0,
+	"EnableConquestModeReset",
+	""
+];
+
+EnableConquestModeVehicleUnlockParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Unlock random vehicle on confidential document",
+	1,
+	"EnableConquestModeVehicleUnlock",
+	"Only in Conquest mode [CQT]"
 ];
 
 WeatherSettingParam = 
@@ -885,8 +974,9 @@ enableDestroyerFOBParam =
 [
 	[	
 		[0, "Only FOB"],
-		[1, "FOB or Destroyer (default)"],
-		[2, "Only Destroyer"]
+		[1, "FOB, AirBase or Destroyer (default)"],
+		[2, "Only Destroyer"],
+		[3, "Only AirBase"]
 	],
 	"Opfor Destroyers or FOB",
 	1,
@@ -1013,6 +1103,7 @@ bluforVehicleAvalaibleSpawnInitParam =
 [
 	[	
 		[0, "0 credit"],
+		[100, "100 credits (one tent)"],
 		[500, "500 credits (default)"],
 		[1000, "1000 credits"],
 		[2000, "2000 credits"],
@@ -1031,11 +1122,24 @@ enableCivilianOnCityParam =
 		[0, "Disable"],
 		[1, "Enable (default)"]
 	],
-	"Enable civilian on civ city",
+	"Populate cities with civilian [CQT]",
 	1,
 	"enableCivilianOnCity",
 	"Recommended enabled"
 ];
+
+enableCivilianCityLocationMarkerParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Enable civilian task marker",
+	1,
+	"enableCivilianCityLocationMarker",
+	"Recommended enabled"
+];
+
 
 
 enableFurnitureParam = 
@@ -1048,6 +1152,18 @@ enableFurnitureParam =
 	1,
 	"enableFurniture",
 	"Recommended on vanilla maps"
+];
+
+enableEventSupplyDropParam = 
+[
+	[	
+		[0, "Disable"],
+		[1, "Enable (default)"]
+	],
+	"Enable Event supply drop",
+	1,
+	"enableEventSupplyDrop",
+	"Recommended as side objective"
 ];
 
 linkXPWithTokenParam = 
@@ -1063,6 +1179,12 @@ linkXPWithTokenParam =
 ];
 //Empty 
 emptyTitle = [""];
+emptyTitle2 = [""];
+emptyTitle3 = [""];
+emptyTitle4 = [""];
+emptyTitle5 = [""];
+emptyTitle6 = [""];
+emptyTitle7 = [""];
 
 
 //Game related 
@@ -1138,6 +1260,7 @@ baseParamsToManage = [
 	addFOBOnObjectiveParam, 
 	enableDynamicSimulationParam, 
 	maxObjectivesGeneratedSettingParam, 
+	campaignExtendedParam,
 	enableBluforFOBParam, 
 	enableSoloCrewTankParam, 
 	enableOpforWeaponShopParam, 
@@ -1167,14 +1290,22 @@ baseParamsToManage = [
 	bluforVehicleAvalaibleSpawnInitParam, 
 	forceTentFOBParam, 
 	enableCivilianOnCityParam, 
+	enableCivilianCityLocationMarkerParam,
 	defenseRespawnBetweenWaveParam, 
 	defenseRewardBetweenWaveParam, 
 	allowSmallLocationsParam, 
 	addAmbientOpforLocParam, 
+	EnableConquestModeParam,
+	EnableConquestModeResetParam,
+	EnableConquestModeVehicleUnlockParam,
 	ambientOpforNumberOfGroupsParam, 
 	enableFurnitureParam, 
 	linkXPWithTokenParam, 
-	playerCounterSectorControlParam
+	playerCounterSectorControlParam,
+	showScoreOnMissionCompleteParam,
+	enableAccuracyTrackParam,
+	enableEventSupplyDropParam,
+	enableAggressiveMonstersParam
 ];
 
 //Make one list by dedicated menu
@@ -1185,6 +1316,7 @@ baseGameParamToManage = [
 	linkXPWithTokenParam, 
 	xpDisplayParam, 
 	enableChallengeModParam, 
+	enableAccuracyTrackParam,
 	rewardModeParam, 
 
 	//Shop related
@@ -1220,6 +1352,7 @@ baseGameParamToManage = [
 	enableSelfRespawnTimerParam, 
 	enableReAirDropAdvFOBParam, 
 	enableAdvancedRespawnParam, 
+	showScoreOnMissionCompleteParam,
 
 
 	//Event
@@ -1230,6 +1363,7 @@ baseGameParamToManage = [
 	enableAmbiantArtilleryParam,
 	enableGPSJammerOnMapParam, 
 	displayGPSJammerOnMapParam, 
+	enableEventSupplyDropParam,
 
 	//Specific fix
 	gameFixTitle,
@@ -1272,7 +1406,8 @@ baseOpforParamToManage = [
 	opforBehaviorTitle,
 	enableSurrenderUnitParam, 
 	opforFactionRandomizerParam, 
-	enableAutoDifficultyBalanceParam
+	enableAutoDifficultyBalanceParam,
+	enableAggressiveMonstersParam
 ];
 
 baseMissionParamToManage = [
@@ -1299,10 +1434,14 @@ baseMissionParamToManage = [
 	randomizeObjectiveOrderParam, 
 	objectivePerLocationParam, 
 	maxObjectivesGeneratedSettingParam, 
+	campaignExtendedParam,
 	enableRTBMissionParam, 
 	enableObjectiveExactLocationParam, 
 	typeRTBMissionParam, 
 	missionAreaSizeParam, 
+	EnableConquestModeParam,
+	EnableConquestModeResetParam,
+	EnableConquestModeVehicleUnlockParam,
 
 	//Defense objective
 	missionDefenseTitle,
@@ -1318,7 +1457,9 @@ baseMissionParamToManage = [
 	civJoinableFactionParam, 
 	maxCivKilledParam, 
 	enableCivilianOnCityParam,
-	talkToCivParam, 
+	enableCivilianCityLocationMarkerParam,
+	talkToCivParam,
+	emptyTitle2, 
 
 
 	//Event 

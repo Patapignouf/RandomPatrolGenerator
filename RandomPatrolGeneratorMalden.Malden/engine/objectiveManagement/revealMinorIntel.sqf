@@ -33,6 +33,29 @@ if (count _potentialMissionEnemyInfo >0) then
 			_mapMarkerName = "Mortar";
 			_mapMarkerIcon = "b_mortar";
 		};
+		case "OpforTown":
+		{
+			_intelCivilianRevelated = ["STR_RPG_INTEL_OPFORTOWN_CIV", text _nearestCity];
+			_intelDocumentRevelated = ["STR_RPG_INTEL_OPFORTOWN_DOC", mapGridPosition _infoPos];
+			_mapMarkerName = "Opfor";
+			_mapMarkerIcon = "o_installation";
+		};		
+		case "CivilianTown":
+		{
+			_intelCivilianRevelated = ["STR_RPG_INTEL_CIVTOWN_CIV", text _nearestCity];
+			_intelDocumentRevelated = ["STR_RPG_INTEL_CIVTOWN_DOC", mapGridPosition _infoPos];
+			_mapMarkerName = "Civilian";
+			_mapMarkerIcon = "loc_CivilDefense";
+			_color = "ColorCIV";
+		};
+		case "EmptyTown":
+		{
+			_intelCivilianRevelated = ["STR_RPG_INTEL_EMPTYTOWN_CIV", text _nearestCity];
+			_intelDocumentRevelated = ["STR_RPG_INTEL_EMPTYTOWN_DOC", mapGridPosition _infoPos];
+			_mapMarkerName = "Desert";
+			_mapMarkerIcon = "o_installation";
+			_color = "ColorYellow";
+		};
 		case "Turret":
 		{
 			_intelCivilianRevelated = ["STR_RPG_INTEL_TURRET_CIV",text _nearestCity];

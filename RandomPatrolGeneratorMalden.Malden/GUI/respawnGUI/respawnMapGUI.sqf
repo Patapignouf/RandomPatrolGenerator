@@ -1,3 +1,77 @@
+/* --------------------------
+   Helpers
+   -------------------------- */
+getGroupName = {
+    params ["_units"];
+
+    private _resultName = "";
+
+    if (count _units != 0) then 
+    {
+        {
+            _resultName = format ["%1%2 ", _resultName, name _x];
+        } foreach _units;
+    };
+
+    _resultName
+};
+
+/*
+ * Fonction : fnc_getPlayerClusters
+ * Description : Regroupe les joueurs d'un camp en listes de joueurs à moins de 30m (sans doublon).
+ * Paramètres :
+ *   0 : SIDE - Le camp ciblé (ex: west, east, independent, civilian)
+ *   1 : NUMBER (optionnel) - Distance max en mètres (défaut : 30)
+ *
+ * Retour : ARRAY d'ARRAY d'OBJECTs (ex: [[p1, p2], [p3]])
+ */
+fnc_getPlayerClusters =
+{
+    params [
+        ["_targetSide", west, [west]],
+        ["_maxDist", 30, [0]]
+    ];
+
+    // 1. Récupérer uniquement les joueurs vivants du camp ciblé
+    private _candidates = allPlayers select {
+        alive _x &&
+        { side group _x isEqualTo _targetSide }
+    };
+
+    private _visited = [];
+    private _clusters = [];
+
+    // 2. Parcours en largeur (BFS) pour regrouper les composantes connexes
+    {
+        private _seed = _x;
+        if !(_seed in _visited) then {
+            _visited pushBack _seed;
+
+            private _cluster = [_seed];
+            private _queue = [_seed];
+
+            while { count _queue > 0 } do {
+                private _current = _queue deleteAt 0;
+
+                private _nearby = _candidates select {
+                    !(_x in _visited) &&
+                    { (_current distance _x) < _maxDist }
+                };
+
+                {
+                    _visited pushBack _x;
+                    _cluster pushBack _x;
+                    _queue pushBack _x;
+                } forEach _nearby;
+            };
+
+            _clusters pushBack _cluster;
+        };
+    } forEach _candidates;
+
+    _clusters
+};
+
 /*
   spawn_selection.sqf
   POI avec marqueurs "animés" (pulsation) + sélection du POI le plus proche.
@@ -40,6 +114,22 @@ if (side player == blufor) then
     baseSpawn = initCityLocation;
 };  
 
+if (missionNameSpace getVariable ["respawnOnOtherPlayers", 1] == 1) then 
+{
+   private _playerClusters = [side player, 30] call fnc_getPlayerClusters;
+
+   if (count _playerClusters != 0) then 
+   {
+        {
+            _currentGroup = _x;
+            if (count _currentGroup != 0) then 
+            {
+                _poiList pushBack [[_currentGroup] call getGroupName, getPos (_currentGroup#0), "ColorRed", false];
+            };
+        } foreach _playerClusters;
+   };
+};
+
 //Add completed objective as spawn point
 {
     if (typeName _x == "ARRAY" ) then 
@@ -57,6 +147,15 @@ _tentLocation = missionNamespace getVariable [format ['bluforPositionAdvancedRes
 if (playerSide == blufor && !([_tentLocation, [0,0,0]] call BIS_fnc_areEqual)) then 
 {
     _poiList pushBack ["", _tentLocation, "colorBLUFOR", true];
+};
+
+//Add HQ vehicle to respawn list 
+if (! isNil "bluforMobileHQ") then 
+{
+    if (! isNull bluforMobileHQ) then 
+    {
+        _poiList pushBack ["HQ Vehicle", getPos bluforMobileHQ, "colorBLUFOR", true];
+    };
 };
 
 //Add other groups tent as spawn point
@@ -107,6 +206,8 @@ spawnSelection_cleanup = {
 
     if (!_silent) then { hint "POI supprimés et animation arrêtée."; };
 };
+
+
 
 /* --------------------------
    API
@@ -303,8 +404,11 @@ if (!isDedicated) then {
     //systemChat format ["RPG_Marker_isASL%1", _selectedSpawn#0];
     if (player getVariable [format ["RPG_Marker_isASL%1", _selectedSpawn#0], false]) then 
     {
-        player setPosATL (_selectedSpawn#2);
-        //systemChat "setPosATL";
+        _ATLPos = _selectedSpawn#2;
+        _ATLPos set [0, _ATLPos#0+selectRandom [-1, 1]];
+        _ATLPos set [1, _ATLPos#1+selectRandom [-1, 1]];
+        player setPosATL (_ATLPos);
+        //systemChat "_ATLPos";
     } else 
     {
         player setPos ([_selectedSpawn#2, 1, 30, 1, 0, 30, 0, [], [_selectedSpawn#2, _selectedSpawn#2]] call BIS_fnc_findSafePos);

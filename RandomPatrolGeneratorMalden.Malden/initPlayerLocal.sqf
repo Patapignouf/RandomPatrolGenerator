@@ -13,6 +13,13 @@ setPlayerRespawnTime 99999999; //Init respawn time
 #include "engine\hintManagement\customDialog.sqf"
 #include "GUI\scoreBoardGUI\scoreFunctions.sqf"
 #include "GUI\qteGUI\qteFunction.sqf"
+#include "GUI\missionGUI\missionSetupGUI.sqf"
+#include "enemyManagement\generationEngine\generateCivDialogs.sqf";
+#include "objectGenerator\generationFunction.sqf";
+#include "engine\objectiveManagement\conquestMode.sqf"
+
+
+call compile preprocessFileLineNumbers "engine\challengeSystem.sqf";
 
 
 forceBluforSetup = "ForceBluforSetup" call BIS_fnc_getParamValue;
@@ -47,49 +54,12 @@ uiSleep 3;
 
 //Define player who configure mission
 //Independent leader can choose mission
+
+waitUntil {!isNil "hasPreviousConquestModeProgress"};
 waitUntil {!isNil "adminExist"};
 if (!didJIP) then 
 {
-	//Check if there is an admin to setup the mission
-	if (isMultiplayer && adminExist) then 
-	{
-		if (call BIS_fnc_admin != 0) then 
-		{
-			cutText ["PREPARING SETUP", "BLACK FADED", 100];
-			player setVariable ["isSetupMission", true];
-			player setVariable ["isAdmin", true, true];
-
-				waitUntil { !isNull findDisplay 46 };
-				[[], 'GUI\setupGUI\initMissionMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-		};
-	} else 
-	{
-		//Solo setup or game without  admin setup
-		if ( ({isPlayer _x && side _x == independent} count (call BIS_fnc_listPlayers) != 0 && forceBluforSetup == 0)) then 
-		{
-			if (side player == independent && player == (leader (group player))) then 
-			{
-				//Display setup menu
-				cutText ["PREPARING SETUP", "BLACK FADED", 100];
-				player setVariable ["isSetupMission", true];
-				waitUntil { !isNull findDisplay 46 };
-
-				[[], 'GUI\setupGUI\initMissionMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-			};
-		} else {
-			
-			//If there is no independent, blufor leader can choose mission
-			if (side player == blufor && player == (leader (group player))) then 
-			{
-				//Display setup menu
-				cutText ["", "BLACK FADED", 100];
-				player setVariable ["isSetupMission", true];
-
-				waitUntil { !isNull findDisplay 46 };
-				[[], 'GUI\setupGUI\initMissionMenu.sqf'] remoteExec ['BIS_fnc_execVM', player];
-			};
-		};
-	};
+	[adminExist, hasPreviousConquestModeProgress] call generationGUISetup;
 };
 
 
@@ -153,7 +123,6 @@ enableArmoredVehicle = missionNamespace getVariable "enableArmoredVehicle"; //De
 
 //Optimize scripts
 private _disableThermal = compile preprocessFileLineNumbers "engine\disableThermal.sqf";
-private _generateCivDialogs = compile preprocessFileLineNumbers "enemyManagement\generationEngine\generateCivDialogs.sqf";
 
 //////////////////////////
 ////Event Handler/////////
@@ -441,6 +410,7 @@ if !(isClass (configFile >> "CfgPatches" >> "ace_medical")) then
 
 //Init player respawn ticket
 [player, -1, true] call BIS_fnc_respawnTickets;
+
 
 //Corpse manager
 _respawnEH = player addEventHandler ["Respawn",{ 
@@ -774,6 +744,34 @@ if (side player == blufor) then
 			[[true], 'GUI\supportGUI\supportGUI.sqf'] remoteExec ['BIS_fnc_execVM', _caller];
 	},_x,3,true,false,"","_target distance _this <5"];
 
+	//Ask for mission
+	if ((missionNameSpace getVariable ["campaignExtended",0] == 1) && (missionNamespace getVariable "enableCampaignMode")) then 
+	{
+		//Add action on map object
+		TPFlag1 addAction [format ["<img size='2' image='\a3\ui_f\data\IGUI\Cfg\holdactions\holdAction_search_ca.paa'/><t size='1'>%1</t>", localize "STR_ACTIONS_ASK_MISSION"],{
+				//Define parameters
+				params ["_object","_caller","_ID","_avalaibleVehicle"];
+
+				private _objectiveToCheckList = avalaibleTypeOfObjectives;
+
+				//Filter available objectives
+				{
+					_currentObjectiveToCheck = _x;
+					if ((avalaibleTypeOfObj) findIf {_currentObjectiveToCheck#0 == (_x)} == -1) then 
+					{
+						_objectiveToCheckList = _objectiveToCheckList - [_x];
+					};
+				} foreach avalaibleTypeOfObjectives;
+
+				_objectivesAvailable = [["Random", "random"]] + (_objectiveToCheckList apply {[_x#1,_x#0]});
+
+				_objectivesAvailable call fnc_selectMissionGui;
+
+		},_x,3,true,false,"","(_target distance _this <5) && ((_this getVariable 'role' == 'leader') || (_this getVariable ['isAdmin', false]))"];
+
+		//Advice players
+		player createDiaryRecord ["RPG", ["RPG Campaign",localize "STR_DIARY_EXTENDED_CAMPAIGN"]];
+	};
 
 	//Add fast travel 
 	if (missionNameSpace getVariable ["fastTravel", 0] == 1) then
@@ -820,11 +818,11 @@ if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then
 	[player] call BIS_fnc_disableRevive;
 };
 
-
-
-//Generate civilian dialogs
-[] spawn _generateCivDialogs;
-
+//Init accuracy manager 
+if (missionNameSpace getVariable ["enableAccuracyTrack", 1] == 1) then 
+{	
+	execVM "engine\accuracyManager.sqf";
+};
 
 //Weapon forbidden script 
 if (missionNameSpace getVariable ["gunsOnly", 0] == 1) then 

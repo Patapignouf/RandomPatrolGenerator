@@ -1,39 +1,31 @@
-// ask civilian for intel
-_civs = allUnits select {alive _x AND side _x isEqualTo civilian};
+doGenerateCivilianDialog = {
+	params ["_thisCivilian"];
 
-{
-	_x linkItem "ItemRadio"; //so they can "talk" if they're editor placed civilian units
+	_thisCivilian linkItem "ItemRadio"; // So they can "talk" if they're editor-placed civilian units
 
-	//Add action to ask civilian for intel
-	_ID = 	[
-				_x, 
-				localize "STR_RPG_MISC_TALKTOCIV", 
-				"\a3\missions_f_oldman\data\img\holdactions\holdAction_talk_ca.paa", 
-				"\a3\missions_f_oldman\data\img\holdactions\holdAction_talk_ca.paa", 
-				"(_this distance _target < 3) && (_this getVariable ['canTalkToCiv', true])",						// Condition for the action to be shown
-				"_caller distance _target < 3",						// Condition for the action to progress
-				{
-					// Action start code
-				}, 
-				{
-					// Action on going code
-				},  
-				{
-					// Action successfull code
-					params ["_object","_caller","_ID","_civ","_progress","_maxProgress"];
+	// Format action title with the talk icon
+	private _actionTitle = format [
+		"<img image='\a3\missions_f_oldman\data\img\holdactions\holdAction_talk_ca.paa' size='1.5'/> %1",
+		localize "STR_RPG_MISC_TALKTOCIV"
+	];
 
-					//Open civilian dialog GUI
-					[[_object], 'GUI\dialogGUI\initDialogCivilian.sqf'] remoteExec ['BIS_fnc_execVM', _caller];
-				}, 
-				{
-					// Action failed code
-				}, 
-				[_x],  
-				1,
-				0, 
-				false, 
-				false
-			] call BIS_fnc_holdActionAdd;
-	_x setVariable ["TAG_fnc_revealActionID",_ID]; //Can be used to remove all talk actions
+	// Add instant action to ask civilian for intel
+	_ID = _thisCivilian addAction [
+		_actionTitle,
+		{
+			params ["_target", "_caller", "_actionId", "_arguments"];
 
-} forEach _civs;
+			// Open civilian dialog GUI
+			[[_target], "GUI\dialogGUI\initDialogCivilian.sqf"] remoteExec ["BIS_fnc_execVM", _caller];
+		},
+		[_thisCivilian],
+		1.5, // Priority
+		true, // Show window on screen
+		true, // Hide on use
+		"", // Shortcut
+		"(_this distance _target < 3) && (_this getVariable ['canTalkToCiv', true])", // Condition for action to be shown
+		3 // Radius
+	];
+
+	_thisCivilian setVariable ["TAG_fnc_revealActionID", _ID]; // Can be used to remove this talk action later
+};

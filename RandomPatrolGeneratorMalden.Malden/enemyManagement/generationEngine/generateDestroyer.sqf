@@ -119,61 +119,27 @@ _boxPossibleSpawn = [
 
 //Ammo cache 
 _AmmoCachePos = [-0.926269,41.6359,10];
-_AmmoCacheObject = createVehicle [selectRandom ["Box_FIA_Wps_F"], [0,0,0], [], 0, "CAN_COLLIDE"];
+private _AmmoCacheObject = [[0,0,0]] call generateWeaponShop;
 _AmmoCacheObject attachTo [_ship, _AmmoCachePos];
 _AmmoCacheObject setDir _boatDir;
-_mustGenerateShop = (missionNameSpace getVariable ["enableOpforWeaponShop",1] == 2);
-
-clearWeaponCargoGlobal _AmmoCacheObject;
-clearMagazineCargoGlobal _AmmoCacheObject;
-clearItemCargoGlobal _AmmoCacheObject;
-clearBackpackCargoGlobal _AmmoCacheObject;
-
-if (_mustGenerateShop) then 
-{
-	//Add shop to the box
-	[_AmmoCacheObject, [format ["<img size='2' image='\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa'/><t size='1'>%1</t>", localize "RPG_GUI_GENERAL_WEAPON_SHOP"],{
-			params ["_object","_caller","_ID","_thisObjective"];
-			[[[false, "OPFOR"]], "GUI\weaponShopGUI\weaponShopGUI.sqf"] remoteExec ['BIS_fnc_execVM', _caller];
-		},[],10,true,false,"","_target distance _this <4"]] remoteExec ["addAction", 0, true];
-
-	//Remove weapon shop if the box has been destroyed
-	_AmmoCacheObject addEventHandler ["Killed", {
-		params ["_unit", "_killer", "_instigator", "_useEffects"];
-
-		//Remove all actions
-		[_unit] remoteExec ["removeAllEventHandlers", 0, true];
-		[_unit] remoteExec ["removeAllActions", 0, true];
-	}];
-};
-
 
 //Reward 
 _rewardPos = [0.0968822,-35.206, 19.3];
-
-_rewardObject = createVehicle [selectRandom ["Land_File_research_F"], [0,0,0], [], 0, "CAN_COLLIDE"];
+_rewardObject = [_rewardPos] call generateRewardDocument;
 _rewardObject attachTo [_ship, _rewardPos];
 _rewardObject setDir _boatDir;
 
-[_rewardObject, ["<img size='2' image='\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa'/><t size='1'>Collect confidential intel</t>",{
-	params ["_object","_caller","_ID","_thisObjective"];
-
-	//Give token to players
-	[[], 
+//Spawn boat patrol 
+if (count baseShipGroup != 0) then 
+{
+	_resultBoatSpawn = [baseShipGroup, _pos] call fn_spawnBoatPatrol;
+	if (count (_resultBoatSpawn#1) != 0) then 
 	{
-		params ["_unit", "_instigator"];
-		[] call shopRelatedReward;
-	}
-	] remoteExec ["spawn", 0]; 
-
-	//Manage respawn and delete object
-	deleteVehicle _object;
-	if ((["Respawn",1] call BIS_fnc_getParamValue) == 1) then 
-	{
-		[[], "engine\respawnManagement\respawnManager.sqf"] remoteExec ['BIS_fnc_execVM', 0];
+		{
+			[opfor, _x] call specifyOpforGroup;
+		} foreach (_resultBoatSpawn apply {_x#1});
 	};
-},[],10,true,true,"","_target distance _this <4"]] remoteExec ["addAction", 0, true];
-
+};
 
 
 
@@ -280,6 +246,7 @@ if (warEra != 0) then
 
 
 //Spawn enemies
+[_pos] call createOptimizationTrigger; //Add trigger to enable and disable AI
 _groupAssociatedToDestroyer = [];
 _opforGroup1 = [opFaction, "BASIC"] call getBasicUnitsGroup;
 _opforGroup2 = [opFaction, "AT"] call getBasicUnitsGroup;
@@ -360,3 +327,9 @@ if (!_isMainObj) then
 		};
 	};
 };
+
+//Spawn destroyer missile manager
+[_pos] call destroyerBalisticMissileManager;
+
+
+

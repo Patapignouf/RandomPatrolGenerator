@@ -21,13 +21,17 @@ doGarrison = {
 params ["_thisGroup", "_position", "_distance","_allowCamp"];
 	diag_log format ["doGarrison : %1 on position %2", _thisGroup, _position];
 
+	private _groupsReturn = [];
+
 	//Test if lambs IA Mod is enabled on the server
 	if (isClass (configFile >> "CfgPatches" >> "lambs_danger")) then 
 	{
 		if (!isNull _thisGroup) then
 		{
 			//Randomly place IA group in garrison or camp
+			private _savedGroup = (units _thisGroup);
 			[_thisGroup, _position, _distance, [], true, false, -2, true] call lambs_wp_fnc_taskGarrison;
+			(_savedGroup) apply { _groupsReturn pushBackUnique (group _x)};
 		};
 	} else 
 	{
@@ -46,15 +50,17 @@ params ["_thisGroup", "_position", "_distance","_allowCamp"];
 		//Make a group of 3 units to patrolling
 		if (count _units >3 && round (random 3) != 0  ) then 
 		{
-			_tempGroupPatrol = createGroup (side (_units#0));
+			private _tempGroupPatrol = createGroup (side (_units#0));
 			[_units#0] joinSilent _tempGroupPatrol;
 			[_units#1] joinSilent _tempGroupPatrol;
 			[_units#2] joinSilent _tempGroupPatrol;
 			[_tempGroupPatrol, getPos (_units#0), (50 + random 50)] call doPatrol;
+			_groupsReturn pushBack _tempGroupPatrol;
 		};
 
 		//Get the group without the first three guys
 		_units = units _thisGroup; 
+		_groupsReturn pushBack _thisGroup;
 
 		//if (count _units > count _allPositions) then {_units resize (count _allPositions);};
 		{
@@ -87,6 +93,7 @@ params ["_thisGroup", "_position", "_distance","_allowCamp"];
 			};
 		} foreach _units; 
 	};
+	_groupsReturn
 };
 
 doPatrol = {
@@ -103,7 +110,7 @@ doPatrol = {
 	{
 		diag_log "Task_Patrol !";
 		[_thisGroup, _position, _distance] call BIS_fnc_taskPatrol;
-		{_x enableSimulation true;} foreach (units _thisGroup);
+		{_x enableSimulationGlobal true;} foreach (units _thisGroup);
 	};
 };
 
@@ -259,4 +266,93 @@ drawIAPositionOnMap = {
 			deleteMarker _markerName;
 		};
 	};
+};
+
+
+/*
+    opfor_simulation_trigger.sqf
+    Disables simulation for OPFOR units located INSIDE the trigger area
+    as long as no player is present in that zone. Units outside the zone
+    are never affected.
+
+    Parameters:
+        0 : position / object / marker name (center)
+        1 : (optional) radius in meters -> default 3000
+        2 : (optional) side concerned   -> default east
+
+    Example (init.sqf):
+        [getMarkerPos "zone_opfor", 3000] call createOptimizationTrigger;
+*/
+createOptimizationTrigger = {
+
+    if (!isServer) exitWith {};
+
+    params [
+        ["_center", [0, 0, 0]],
+        ["_radius", 3000],
+        ["_side", east]
+    ];
+
+    _center = _center call BIS_fnc_position;
+
+    // Shared setter. State (frozen objects, side) is stored ON the trigger,
+    // so several zones can coexist without overwriting each other.
+    OPFOR_fnc_setSim = {
+        params ["_enable", "_trg"];
+
+        private _frozen = _trg getVariable ["OPFOR_frozen", []];
+        private _side   = _trg getVariable ["OPFOR_side", east];
+
+        if (_enable) then {
+            // Player in the area: re-enable only what this trigger froze
+            {
+                if (!isNull _x) then { _x enableSimulationGlobal true; };
+            } forEach _frozen;
+            _trg setVariable ["OPFOR_frozen", []];
+        } else {
+            // Empty area: spatial pre-selection (nearEntities), then inAreaArray
+            // to follow the exact trigger shape, then filter by side only
+            private _area = triggerArea _trg;
+            private _candidates = ((getPosATL _trg) nearEntities [
+                ["CAManBase", /* "LandVehicle", */ "Air", "Ship"],
+                (_area select 0) max (_area select 1)
+            ]) inAreaArray _trg;
+
+            {
+                // side of a vehicle = camp of its crew; ignore crews with a player
+                if (side _x == _side && {crew _x findIf { isPlayer _x } == -1}) then {
+                    if (simulationEnabled _x) then {
+                        _x enableSimulationGlobal false;
+                        _frozen pushBackUnique _x;
+                    };
+                };
+            } forEach _candidates;
+
+            _trg setVariable ["OPFOR_frozen", _frozen];
+        };
+    };
+
+    // Server-only trigger (false = non-global)
+    private _trg = createTrigger ["EmptyDetector", _center, false];
+    _trg setVariable ["OPFOR_side", _side];
+    _trg setVariable ["OPFOR_frozen", []];
+    _trg setTriggerArea [_radius, _radius, 0, false];             // circular area
+    _trg setTriggerActivation ["ANYPLAYER", "PRESENT", true];     // repeatable
+    _trg setTriggerInterval 5;                                    // check every 5 s
+    _trg setTriggerStatements [
+        "this",
+        "[true, thisTrigger] call OPFOR_fnc_setSim",    // player entered -> simulation ON
+        "[false, thisTrigger] call OPFOR_fnc_setSim"    // empty area     -> simulation OFF
+    ];
+
+    // Initial state: freeze OPFOR in the area if no player is there at startup
+    // (spawned so waitUntil/sleep also work when called from unscheduled code)
+    [_trg] spawn {
+        params ["_trg"];
+        waitUntil { time > 0 };
+        sleep 1;
+        if (!triggerActivated _trg) then { [false, _trg] call OPFOR_fnc_setSim; };
+    };
+
+    _trg
 };

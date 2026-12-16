@@ -195,7 +195,7 @@ generateObjective =
    
 
 generateObjectives = {
-	params ["_avalaibleTypeOfObjList","_possibleObjectivePositions", "_numberOfObjPerPosition"];
+	params ["_avalaibleTypeOfObjList","_possibleObjectivePositions", "_numberOfObjPerPosition", ["_controlObjectiveLimit", true]];
 
 	//Log objective generation
 	diag_log format ["RPG_generateObjectives : _avalaibleTypeOfObjList = %1, _possibleObjectivePositions = %2, _numberOfObjPerPosition = %3", _avalaibleTypeOfObjList, _possibleObjectivePositions, _numberOfObjPerPosition];
@@ -207,7 +207,7 @@ generateObjectives = {
 
 	for [{_indexObj = 0}, {_indexObj < _numberOfObjPerPosition}, {_indexObj = _indexObj + 1}] do
 	{
-		if (maxObjectivesGeneratedSetting != count MissionObjectives) then 
+		if ((maxObjectivesGeneratedSetting != count MissionObjectives) || (!_controlObjectiveLimit)) then 
 		{
 			//Generate mission
 			_possibleObjectivePositionResult = [_avalaibleTypeOfObjList, _possibleObjectivePositions, _mustGenerateShop] call generateObjective;
@@ -216,6 +216,62 @@ generateObjectives = {
 	}; 
 
 	_possibleObjectivePositionResult;
+};
+
+
+generateRewardDocument = {
+	params ["_rewardPos"];
+
+	//Reward 
+	_rewardObject = createVehicle [selectRandom ["Land_File_research_F"], _rewardPos, [], 0, "CAN_COLLIDE"];
+
+	[_rewardObject, ["<img size='2' image='\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa'/><t size='1'>Collect confidential intel</t>",{
+		params ["_object","_caller","_ID","_thisObjective"];
+
+		//Give token to players
+		[[], 
+		{
+			params ["_unit", "_instigator"];
+			[] call shopRelatedReward;
+		}
+		] remoteExec ["spawn", 0]; 
+
+		//Try to unlock vehicle
+		if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) && (missionNameSpace getVariable ["EnableConquestModeVehicleUnlock", 1] == 1)) then 
+		{
+			_result = [] call fnc_get_randomVehicle;
+			if (count _result != 0) then 
+			{
+				[[_result], 
+				{
+					params ["_result"];
+
+					//Unlock in conquest mode
+					[_result#0] call RPG_fnc_conquestUnlockVehicle;
+
+					//Broadcast new variables
+					[_result#0, _result#1] call AddAndBroadCastVehicleUpdate;
+
+					//Display result
+					[[_result], 
+					{
+						params ["_result"];
+						[_result#0] call fnc_show_vehicleUnlocked;   
+					}
+					] remoteExec ["spawn", 0]; 
+				}
+				] remoteExec ["spawn", 2];
+			};
+		};
+
+		//Manage respawn and delete object
+		deleteVehicle _object;
+		if ((["Respawn",1] call BIS_fnc_getParamValue) == 1) then 
+		{
+			[[], "engine\respawnManagement\respawnManager.sqf"] remoteExec ['BIS_fnc_execVM', 0];
+		};
+	},[],10,true,true,"","_target distance _this <4"]] remoteExec ["addAction", 0, true];
+	_rewardObject
 };
 
 
@@ -485,13 +541,8 @@ generateObjectiveObject =
 
 
 	//Place roadblock
-	_possibleRoadBlockLocation = [_thisObjectivePosition, 1500, round (random 2)] call findPositionsNearRoads;
-	if (count _possibleRoadBlockLocation >0) then 
-	{
-		{
-			[_x] execVM 'enemyManagement\generationEngine\generateOpforRoadBlock.sqf';
-		} foreach _possibleRoadBlockLocation;
-	};
+	[_thisObjectivePosition, (floor (random 2))] call generateRoadBlock;
+
 
 	//Define random pos for objective generation
 	_currentRandomPos = [nil, ["water"]] call BIS_fnc_randomPos;
@@ -1036,6 +1087,9 @@ generateObjectiveObject =
 					{
 						//Add penalty
 						[{[-50,3] call doUpdateRankWithPenalty}] remoteExec ["call", _instigator];
+
+						//Inform other players
+						[[_instigator], {params ["_instigator"]; ["STR_RPG_HC_NAME", "STR_RPG_HC_VIPKILL", name _instigator] call doDialog}] remoteExec ["spawn", side _instigator]; 
 					};
 
 					//Manage objective
@@ -1502,3 +1556,48 @@ generateObjectiveTracker =
 	_thisObjective pushBack (getPos _thisObjectiveObject);
 	_thisObjective;
 };
+
+//Intel are defined in revealMinorIntel.sqf
+doAddMinorIntel = {
+	params ["_intelType","_intelPos", ["_intelObject", objNull]];
+
+	_missionEnemyInfo = missionNamespace getVariable ["MissionEnemyInfo",[]];
+	_missionEnemyInfo pushBack [_intelType, _intelPos, _intelObject];
+	missionNamespace setVariable ["MissionEnemyInfo", _missionEnemyInfo, true];
+};
+
+
+isFarFromExistingObjective = {
+	params ["_positionToCheck", ["_distance", 250]];
+
+	private _UncompletedObjective = missionNamespace getVariable ["missionUncompletedObjectives",[]];
+	private _UncompletedObjectivePositionList = _UncompletedObjective apply {
+		if (count _x > 3) then 
+		{
+			_x#3
+		} else 
+		{
+			[0,0,0]
+		};
+	};
+
+	_UncompletedObjectivePositionListFromDistance = _UncompletedObjectivePositionList select { _x distance _positionToCheck < _distance};
+	
+	(count _UncompletedObjectivePositionListFromDistance == 0)
+};
+
+
+
+doGenerateObjectiveOnConquest = {
+	private _listOfPotentialLocations = (call RPG_fnc_conquestGetPOIs) select {_x#1 == "fullHostile" && _x#3 != "TERMINATE"};
+
+	if (count _listOfPotentialLocations != 0) then 
+	{
+		private _selectedPosLocation = (selectRandom _listOfPotentialLocations)#2;
+		private _numberOfObjectivePerLocation = missionNameSpace getVariable ["objectivePerLocation", 1];;
+		private _objectiveTypeArray = ["ammo", "hvt", "bomb", "clearArea", "informant", "collectIntel", "captureFlag", "hostage", "takeAndHold"];
+
+		//Generate objective
+		[_objectiveTypeArray, [_selectedPosLocation], _numberOfObjectivePerLocation, false] call generateObjectives;
+	};
+}; 

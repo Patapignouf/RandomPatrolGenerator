@@ -1,16 +1,23 @@
 //Init Location functions
 #include "engine\searchLocation.sqf"
 #include "engine\objectiveManagement\doGenerateObjective.sqf"
+#include "engine\objectiveManagement\conquestMode.sqf"
 #include "database\objectLibrary.sqf"
 #include "objectGenerator\vehicleManagement.sqf"
 #include "enemyManagement\generationEngine\groupGenerator.sqf"
 #include "engine\modManager.sqf"
 #include "GUI\botteamGUI\botteamFunctions.sqf"
 #include "enemyManagement\behaviorEngine\unitsBehaviorFunctions.sqf"
+#include "enemyManagement\generationEngine\opforFunction.sqf"
+#include "enemyManagement\generationEngine\opforPOIFunction.sqf"
 #include "engine\hintManagement\customDialog.sqf"
 #include "GUI\scoreBoardGUI\scoreFunctions.sqf"
 #include "database\factionParameters.sqf"
 #include "GUI\mapIndicatorGUI\triggerDisplay.sqf"
+#include "GUI\missionGUI\missionSetupGUI.sqf"
+#include "objectGenerator\vehicleXPManagement.sqf" 
+#include "objectGenerator\generationFunction.sqf";
+
 
 //Init base mission parameters 
 enableInitAttack = "EnableInitAttack" call BIS_fnc_getParamValue;
@@ -29,6 +36,8 @@ waitUntil {  {getPlayerUID _x != ""} count allPlayers == count allPlayers};
 //Check server mods
 [] call doCheckRunningModsOnServer;
 
+hasPreviousConquestModeProgress = call RPG_fnc_conquestHasProgress;
+
 adminExist = false;
 //Check if there is an admin to setup the mission
 if (isMultiplayer) then 
@@ -40,6 +49,7 @@ if (isMultiplayer) then
 		};
 	} foreach (call BIS_fnc_listPlayers);
 };
+publicVariable "hasPreviousConquestModeProgress";
 publicVariable "adminExist";
 
 //Setup endmission
@@ -164,6 +174,7 @@ baseEnemyATGroup = [opFaction, "AT"] call getBasicUnitsGroup;
 baseEnemyDemoGroup = [opFaction, "DEMO"] call getBasicUnitsGroup;
 baseEnemyMortarGroup = baseEnemyMortarGroup_db select {_x select 1  == opFaction} select 0 select 0;
 baseEnemyVehicleGroup = baseEnemyVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
+baseShipGroup = baseShipGroup_db select {_x select 1  == opFaction} select 0 select 0;
 baseEnemyTurretGroup = ((baseEnemyTurretGroup_db select {_x#1  == opFaction})#0)#0;
 baseEnemyLightArmoredVehicleGroup = baseEnemyLightArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
 baseEnemyHeavyArmoredVehicleGroup = baseEnemyHeavyArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
@@ -273,16 +284,60 @@ if (missionNameSpace getVariable ["forceTentFOB",1] == 1) then
 /////////////////////////
 /////Find locations//////
 /////////////////////////
+
+//ManageConquest resume 
+initBlueforLocationFromConquest = [];
+
+//Credit savedVariables
+_startingCredits = missionNameSpace getVariable ["bluforVehicleAvalaibleSpawnInit", 1000];
+
+if (missionNameSpace getVariable ["EnableConquestModeReset", 0] == 1) then
+{
+	//Do reset param
+	[{profileNameSpace setVariable ["EnableConquestModeReset", 0];}] remoteExec ["spawn", 0]; 
+	call RPG_fnc_conquestReset;
+};
+
+if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) && (call RPG_fnc_conquestHasProgress)) then 
+{
+	initCityLocationPosition = [] call RPG_fnc_conquestGetCivilTown;
+	initBlueforLocationFromConquest = [] call RPG_fnc_conquestGetBlueforBase;	
+	_startingCredits = [] call RPG_fnc_conquestGetCredits;
+	_advFOBLocationSaved = [] call RPG_fnc_conquestGetForwardBase;
+
+	//Restore vehicle unlocked
+	{
+		private	_vehicleCategory = [_x] call fnc_define_vehicleCategory;
+		[_x, _vehicleCategory] call AddAndBroadCastVehicleUpdate;
+	} foreach (call RPG_fnc_conquestGetUnlockedVehicles);
+
+	//Restore advancedFOBLocation
+	if (count _advFOBLocationSaved != 0) then {
+		[_advFOBLocationSaved] spawn {
+			params ["_advFOBLocationSaved"];
+			waitUntil{!isNil "deployableFOBItem"};
+			deployableFOBItem setPos _advFOBLocationSaved;
+			[deployableFOBItem, deployableFOBMounted] call doSpawnAdvancedFOB;
+		};
+	};
+};
+
+
+
 alreadyUsedLocations = [];
 missionNameSpace setVariable ["missionSetupMessage", "STR_RPG_SETUP_AREA", true];
 
 //Initilize independent starting position 
 if (initCityLocationPosition isEqualType []) then 
 {
-
-	if (!([initCityLocationPosition, [0,0,0]] call BIS_fnc_areEqual)) then 
+	if (!([initCityLocationPosition, [0,0,0]] call BIS_fnc_areEqual) && (count initCityLocationPosition != 0)) then 
 	{
 		initCityLocation = initCityLocationPosition;
+	} else 
+	{
+		//Select a random position
+		possibleInitLocation = [] call getRandomCenterLocations;
+		initCityLocation = getPos (selectRandom possibleInitLocation);
 	};
 }  else 
 {
@@ -333,7 +388,19 @@ if ( count possiblePOILocation < missionLength) then
 //Manually Determine objective location will not be randomize
 NeedToRandomizePOI = missionNameSpace getVariable ["randomizeObjectiveOrder", 1];
 
-if (typeName PossibleObjectivePosition != "ARRAY") then 
+_NeedsPOIBackup = false;
+if (isNil "PossibleObjectivePosition") then 
+{
+	_NeedsPOIBackup = true;
+} else 
+{
+	if (typeName PossibleObjectivePosition != "ARRAY") then 
+	{
+		_NeedsPOIBackup = true;
+	};
+};
+
+if (_NeedsPOIBackup) then 
 {
  	PossibleObjectivePosition = [];
 	{
@@ -343,11 +410,12 @@ if (typeName PossibleObjectivePosition != "ARRAY") then
 
 AllPossibleObjectivePosition = PossibleObjectivePosition;
 publicVariable "AllPossibleObjectivePosition";
+publicVariable "avalaibleTypeOfObjectives";
 
 for [{_i = 0}, {_i <= 2}, {_i = _i + 1}] do //Peut être optimisé
 {
 	_currentTruckType = selectRandom civilianTruck;
-	[initCityLocation, [[_currentTruckType, false]], 30, 100] call doGenerateVehicleForFOB;	
+	[_currentTruckType, initCityLocation, 100] call spawnCarOnCity;	
 };
 
 //Init enemy forces in the main civilian city if there's no independent player
@@ -383,42 +451,46 @@ if (!enableCampaignMode) then
 	missionNameSpace setVariable ["maxObjectivesGeneratedSetting", _minNumberOfMission, true];
 };
 
-for [{_counterOfMission = 0}, {_counterOfMission < _minNumberOfMission}, {_counterOfMission = _counterOfMission + 1}] do //Peut être optimisé
+//Generate default objectives
+if ((!enableCampaignMode) || ((enableCampaignMode) && (missionNameSpace getVariable ["campaignExtended",0] == 0))) then 
 {
-	//Randomize objective locations or not
-	switch (NeedToRandomizePOI) do
+	for [{_counterOfMission = 0}, {_counterOfMission < _minNumberOfMission}, {_counterOfMission = _counterOfMission + 1}] do //Peut être optimisé
 	{
-		//Classic order
-		case 0:
+		//Randomize objective locations or not
+		switch (NeedToRandomizePOI) do
 		{
-			[avalaibleTypeOfObj, [PossibleObjectivePosition#0], _numberOfObjectivePerLocation] call generateObjectives;
-			PossibleObjectivePosition = PossibleObjectivePosition - [PossibleObjectivePosition#0];
-		};
-		//Random order
-		case 1:
-		{
-			_selectedRandomObjective = selectRandom PossibleObjectivePosition;
-			[avalaibleTypeOfObj, [_selectedRandomObjective], _numberOfObjectivePerLocation] call generateObjectives;
-			PossibleObjectivePosition = PossibleObjectivePosition - [_selectedRandomObjective];
-		};
-		//Closest objective
-		case 2:
-		{
-			//Check if it's the first objective to be generated
-			if (count MissionObjectives == 0 ) then 
-			{	
-				//Case where this is the first objective
-				//Generate objective at first position
+			//Classic order
+			case 0:
+			{
 				[avalaibleTypeOfObj, [PossibleObjectivePosition#0], _numberOfObjectivePerLocation] call generateObjectives;
 				PossibleObjectivePosition = PossibleObjectivePosition - [PossibleObjectivePosition#0];
-			} else 
+			};
+			//Random order
+			case 1:
 			{
-				//Else generate at the closest position location
-				if (count PossibleObjectivePosition != 0) then 
+				_selectedRandomObjective = selectRandom PossibleObjectivePosition;
+				[avalaibleTypeOfObj, [_selectedRandomObjective], _numberOfObjectivePerLocation] call generateObjectives;
+				PossibleObjectivePosition = PossibleObjectivePosition - [_selectedRandomObjective];
+			};
+			//Closest objective
+			case 2:
+			{
+				//Check if it's the first objective to be generated
+				if (count MissionObjectives == 0 ) then 
+				{	
+					//Case where this is the first objective
+					//Generate objective at first position
+					[avalaibleTypeOfObj, [PossibleObjectivePosition#0], _numberOfObjectivePerLocation] call generateObjectives;
+					PossibleObjectivePosition = PossibleObjectivePosition - [PossibleObjectivePosition#0];
+				} else 
 				{
-					_selectedPosition = [(MissionObjectives#-1)#3, PossibleObjectivePosition] call getClosest;
-					[avalaibleTypeOfObj, [_selectedPosition], _numberOfObjectivePerLocation] call generateObjectives;
-					PossibleObjectivePosition = PossibleObjectivePosition - [_selectedPosition];
+					//Else generate at the closest position location
+					if (count PossibleObjectivePosition != 0) then 
+					{
+						_selectedPosition = [(MissionObjectives#-1)#3, PossibleObjectivePosition] call getClosest;
+						[avalaibleTypeOfObj, [_selectedPosition], _numberOfObjectivePerLocation] call generateObjectives;
+						PossibleObjectivePosition = PossibleObjectivePosition - [_selectedPosition];
+					};
 				};
 			};
 		};
@@ -456,7 +528,7 @@ if (missionNameSpace getVariable ["enableCivilianOnCity",1] == 1) then
 	civsGroup = [];
 	for [{_i = 0}, {_i <= 2}, {_i = _i + 1}] do
 	{ 
-		currentCivGroup = [civilian_big_group, ((initCityLocation) findEmptyPosition [5, 60]), civilian, "Civilian"] call doGenerateEnemyGroup;
+		currentCivGroup = [civilian_big_group, ((initCityLocation) findEmptyPosition [5, 100]), civilian, "Civilian"] call doGenerateEnemyGroup;
 		civsGroup pushBack currentCivGroup;
 		diag_log format ["Generation of civilian group : %1 on position %2 has been completed", currentCivGroup, initCityLocation];
 	};
@@ -465,6 +537,9 @@ if (missionNameSpace getVariable ["enableCivilianOnCity",1] == 1) then
 	{
 		[_x, getPos (leader _x), 80, true] call doGarrison;
 	} foreach civsGroup;
+
+	//Enable and disable units without players around
+	[initCityLocation, 1500, civilian] call createOptimizationTrigger;
 };
 
 
@@ -519,6 +594,9 @@ if ( count AvalaibleInitAttackPositions != 0 && (enableInitAttack == 1 || ((enab
 //Init perma harass on player
 [] spawn _generateHarass; 
 
+//Generate an enemy eventManager
+[] execVM 'enemyManagement\generationEngine\eventManager.sqf';
+
 //Init ambiant war 
 if (missionNameSpace getVariable ["enableAmbiantWar", 0] == 1) then 
 {
@@ -550,7 +628,6 @@ missionNameSpace setVariable ["missionSetupMessage", "STR_RPG_SETUP_BLU", true];
 
 //Define starting credits
 //Credits are needed for both support and vehicle shop
-_startingCredits = missionNameSpace getVariable ["bluforVehicleAvalaibleSpawnInit", 1000];
 missionNamespace setVariable ["bluforVehicleAvalaibleSpawn", _startingCredits, true];
 missionNamespace setVariable ["independentVehicleAvalaibleSpawn", _startingCredits, true];
 
@@ -565,6 +642,11 @@ publicvariable "bluforShortFrequencyTFAR";
 //Initilize blufor starting position 
 //Generate blufor FOB Location
 _isOnWater = false;
+if (count initBlueforLocationFromConquest != 0) then 
+{
+	initBlueforLocationPosition = initBlueforLocationFromConquest;
+};
+
 if (initBlueforLocationPosition isEqualType []) then 
 {
 	if (!([initBlueforLocationPosition, [0,0,0]] call BIS_fnc_areEqual)) then 
@@ -647,6 +729,7 @@ if !(_isOnWater) then
 				_x setVectorUp surfaceNormal position _x;
 				_groundPos = getPos _x;
 				_x setPos [_groundPos#0, _groundPos#1, 0];
+				_x enableSimulationGlobal false;
 			} foreach spawnFOBObjects;
 
 			initBlueforLocation = getPos (spawnFOBObjects select 0);
@@ -914,100 +997,100 @@ if (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1) then
 	[] spawn 
 	{
 		//Wait until mission is generated because it will avoid small cities spawn on the default player spawn position (map center)
-		waitUntil {!isNil "missionGenerated"}; 
+		waitUntil {!isNil "missionGenerated"};
+
+		if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
+		{
+		   RPG_ListOfPOI = call RPG_fnc_conquestGetPOIs;
+		};
 
 		_allLoc = [] call getAllBigLocationsWithBuildings;
 		if (count _allLoc != 0) then 
 		{
 			{
-				//50% chance spawn
-				if (random 100 < 50) then 
+				//Define location vars
+				_currentLocPos = getPos _x;
+				_locName = text _x;
+				_POIFoundFromSave = [];
+
+				//Check if the town has been specified on last operation 
+				//If it is, start status restore
+				_isAlreadyLinkToPOI = false;
+				if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
 				{
-					_currentLocPos = getPos _x;
-					_locName = text _x;
-					
-					if ((initBlueforLocation distance _currentLocPos > 1000) && (initCityLocation distance _currentLocPos > 1000)) then 
+					_POIFoundFromSave = RPG_ListOfPOI select {[_x#2, _currentLocPos] call BIS_fnc_areEqual};
+					if (count _POIFoundFromSave != 0) then 
 					{
-						_trgLocation = createTrigger ["EmptyDetector", _currentLocPos];
-						_trgLocation setTriggerArea [1000, 1000, 0, true];
-						_trgLocation setTriggerActivation ["ANYPLAYER", "PRESENT", true];
-						_trgLocation setTriggerStatements [
-							"this",
-							'
-								//Create enemy units
-								_numberOfExpectedEnemyGroup = missionNameSpace getVariable ["ambientOpforNumberOfGroups", 1];
-								for [{_i = 0}, {_i < _numberOfExpectedEnemyGroup}, {_i = _i + 1}] do
-								{ 
-									_currentRandomGroup = selectRandom EnemyWaveLevel_6;
-									_currentGroup = [_currentRandomGroup, getPos thisTrigger, east, "DefenseInfantry"] call doGenerateEnemyGroup;
-
-									//Spawn group
-									[_currentGroup, getPos (leader _currentGroup), 200, false] call doGarrison;
-								};
-
-								//Create supply 
-								_tempPosition = [getPos thisTrigger, 200] call BIS_fnc_nearestRoad;
-								if (!(isNull _tempPosition)) then 
-								{
-									_boxObject = createVehicle ["Land_PaperBox_open_full_F", _tempPosition, [], 0, "NONE"];
-
-									clearWeaponCargoGlobal _boxObject;
-									clearMagazineCargoGlobal _boxObject;
-									clearItemCargoGlobal _boxObject;
-									clearBackpackCargoGlobal _boxObject;
-
-									//Add action to steal supply and give 500 credits to players
-									[
-										_boxObject, 
-										localize "STR_STEAL_SUPPLY", 
-										"\a3\data_f_destroyer\data\UI\IGUI\Cfg\holdactions\holdAction_unloadVehicle_ca.paa", 
-										"\a3\data_f_destroyer\data\UI\IGUI\Cfg\holdactions\holdAction_unloadVehicle_ca.paa", 
-										"(_this distance _target < 3)",
-										"true", 
-										{
-											// Action start code
-											params ["_target", "_caller", "_actionId", "_arguments"];
-											_caller playMoveNow "AinvPknlMstpSnonWnonDnon_medic_1";
-										}, 
-										{
-											// Action on going code
-										},  
-										{
-											// Action successfull code
-											params ["_object","_caller","_ID","_param"];
-
-											[500] call doIncrementVehicleSpawnCounter;
-
-											deleteVehicle _object;
-										}, 
-										{
-											// Action failed code
-										}, 
-										[],  
-										5,
-										1000, 
-										false,
-										false
-									] remoteExec ["BIS_fnc_holdActionAdd", 0, true];
-
-								};
-
-								deleteVehicle thisTrigger;
-							',
-							"" //Maybe add clean code here
-						];
-
-						// _name = text _x;
-						// _pos = getPos _x;
-						// createMarkerLocal [_name, _pos];
-						// _name setMarkerTypeLocal  "selector_selectedMission";
-						// _name setMarkerTextLocal  _name;
+						_isAlreadyLinkToPOI = true;
 					};
 				};
+
+
+				//Add Roadblock 5%
+				if (random 100 < 5) then 
+				{
+					[_currentLocPos, 2] call generateRoadBlock;
+				};
+
+
+				if (_isAlreadyLinkToPOI) then 
+				{
+					_thisPOIID = _POIFoundFromSave#0#0;
+					_thisPOIType = _POIFoundFromSave#0#1;
+					_thisPOIStatus = _POIFoundFromSave#0#3;
+
+					if (_thisPOIStatus != "TERMINATE") then 
+					{
+						switch (_thisPOIType) do
+						{
+							case "fullHostile":
+							{
+								[_currentLocPos, false, _thisPOIID] call generateOpforTown;
+								
+								//Add intel 
+								["OpforTown", _currentLocPos] call doAddMinorIntel;
+							};
+							case "fullCivilian":
+							{
+								[_currentLocPos, false, _thisPOIID] call generateCivilianTown;
+
+								//Add intel 
+								["CivilianTown", _currentLocPos] call doAddMinorIntel;
+							};
+							default
+							{
+								//Add intel 
+								["EmptyTown", _currentLocPos] call doAddMinorIntel;
+
+								//Do nothing
+							};
+						}; 
+					} else 
+					{
+						_name = str (_currentLocPos);
+						_pos = _currentLocPos;
+						createMarker [_name, _pos];
+						_name setMarkerType  "selector_selectable";
+						_name setMarkerText  _name;
+						_name setMarkerColor "#(0,1000,0,0.50000)";
+						_name setMarkerText 'Clear';
+						_name setMarkerSize [2.5, 2.5];
+					};
+				} else 
+				{
+					//Init town 
+					[_currentLocPos] call generateLivingTown;
+				};
+
 			} foreach _allLoc;
 		};
 	};
+};
 
+//Manage aggressive monsters
+if (missionNameSpace getVariable ["enableAggressiveMonsters", 0] == 1) then 
+{
+	[] call doManageAggressiveMonsters;
 };
 
 //Generate patrol 
@@ -1048,16 +1131,8 @@ if (missionNameSpace getVariable ["enableOpforBMShop",1] == 1) then
 	//_boxLocation = ([_OpforFobLocation, 1, 30, 1, 0, 20, 0, [], [_OpforFobLocation, _OpforFobLocation]] call BIS_fnc_findSafePos);
 
 	_unitBM = (createGroup (civilian)) createUnit ["C_Nikos", initCityLocation, [], 0, "NONE"];
-
-	//Garrison BM in a random building
-	_allBuildings = nearestTerrainObjects [initCityLocation, ["house", "FORTRESS", "BUNKER"], 200, false, true];
-	_allPositions = [];
-	_allBuildings apply {_allPositions append (_x buildingPos -1)};
-
-	if (count _allPositions != 0) then 
-	{
-		_unitBM setPos (selectRandom _allPositions);
-	};
+	_unitBM setPos ([initCityLocation] call searchPositionInBuildingsAround);
+	
 
 	[_unitBM, ["<img size='2' image='\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa'/><t size='1'>Buy from black market</t>",{
 			params ["_object","_caller","_ID","_thisObjective"];
@@ -1106,40 +1181,21 @@ if (missionNameSpace getVariable ["enableOpforBMShop",1] == 1) then
 	[["RPG_GUI_GENERAL_BM_SHOP", (getPosATL _unitBM) vectorAdd [0,0,((getPos _unitBM)#2)+3],"\a3\ui_f_oldman\data\IGUI\Cfg\holdactions\map_ca.paa" , [0,0,1,1]], 'GUI\3DNames\3DNames.sqf'] remoteExec ['BIS_fnc_execVM', 0, true];
 };
 
-
-for [{_i = 0}, {_i < missionLength}, {_i = _i + 1}] do //Peut être optimisé
+if (((missionNameSpace getVariable ["campaignExtended", 0] == 0) || (!enableCampaignMode)) || ((missionNameSpace getVariable ["campaignExtended", 0] == 1) && (missionNameSpace getVariable ["EnableConquestMode", 1] == 1))) then 
 {
-	if (random 100 <75) then 
-	{	
-		_destroyerProb = 100;
-		if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 1) then 
-		{
-			_destroyerProb = 50; 
-		};
-		if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 2) then 
-		{
-			_destroyerProb = 0; 
-		};
-
-		if (random 100 < (0+_destroyerProb)) then 
-		{
-			[] execVM 'enemyManagement\generationEngine\generateOpforFOB.sqf';
-
-		} else 
-		{
-			//Add opfor destroyer
-			_resultSearchLoc =  [] call searchLocationWithWaterDepth;
-			if (_resultSearchLoc#1) then 
+	for [{_i = 0}, {_i < missionLength}, {_i = _i + 1}] do //Peut être optimisé
+	{
+		if (random 100 <75) then 
+		{	
+			//Spawn FOB on mission
+			[] spawn 
 			{
-				_pos = _resultSearchLoc#0;
-				if (400 < initBlueforLocation distance _pos) then //Spawn at least at 400m from blufor
-				{
-					[_pos] execVM 'enemyManagement\generationEngine\generateDestroyer.sqf';
-				};
+				[initCityLocation] call doGenerateFOBOrDestroyer;
 			};
-		};	
+		};
 	};
 };
+
 
 ////////////////////////////
 ///// MissionInitSetup /////
@@ -1158,7 +1214,13 @@ switch (startIntel) do
 			initCityLocationTrigger setTriggerArea [100, 100, 0, false]; // trigger area with a radius of 100m.
 			
 			//Set task exact location 
-			[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+			if (missionNameSpace getVariable ["enableCivilianCityLocationMarker", 1] == 1) then 
+			{
+				[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+			} else 
+			{
+				["taskContactCiv", [["STR_RPG_OBJ_CONTACT_CIV_TEXT_V2"], ["STR_RPG_OBJ_CONTACT_CIV"], ""]] call BIS_fnc_taskSetDescription;
+			};
 
 
 			//Setup task completion
@@ -1178,7 +1240,7 @@ switch (startIntel) do
 			//reveal objective for ind
 			if (_mainPlayerSide == independent) then 
 			{
-					for [{_i = 0}, {_i < (missionLength*maxObjectivesGeneratedSetting)}, {_i = _i + 1}] do //Peut être optimisé
+				for [{_i = 0}, {_i < (missionLength*maxObjectivesGeneratedSetting)}, {_i = _i + 1}] do //Peut être optimisé
 				{
 					[objNull, [], _mainPlayerSide] execVM 'engine\objectiveManagement\revealObjective.sqf';
 				};
@@ -1202,7 +1264,13 @@ switch (startIntel) do
 				initCityLocationTrigger setTriggerArea [100, 100, 0, false]; // trigger area with a radius of 100m.
 				
 				//Set task exact location 
-				[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+				if (missionNameSpace getVariable ["enableCivilianCityLocationMarker", 1] == 1) then 
+				{
+					[["taskContactCiv", initCityLocation], "engine\objectiveManagement\drawObjectiveLocation.sqf"] remoteExec ['BIS_fnc_execVM', 0, true];
+				} else 
+				{
+					["taskContactCiv", [["STR_RPG_OBJ_CONTACT_CIV_TEXT_V2"], ["STR_RPG_OBJ_CONTACT_CIV"], ""]] call BIS_fnc_taskSetDescription;
+				};
 
 
 				//Setup task completion
@@ -1342,7 +1410,30 @@ switch (missionNameSpace getVariable ["WeatherSetting", 2]) do
 //Setup time multipler 
 [[missionNameSpace getVariable ["TimeMultiplierVar", 1]], 'engine\timeMultiplierManager.sqf'] remoteExec ['BIS_fnc_execVM', 0];
 
+//Add handler to manage disconnected players
+addMissionEventHandler ["HandleDisconnect", {
+    // Extract parameters passed by the event handler
+    params ["_unit", "_id", "_uid", "_name"];
 
+    // Example 1: Write a log entry to the server RPT log file
+    diag_log text format ["[DISCONNECT] Player '%1' (UID: %2) left the mission.", _name, _uid];
+
+    // Example 2: Broadcast a message to all remaining players
+    [
+        west, 
+        format ["'%1' has left the battlefield.", _name]
+    ] remoteExec ["globalChat", 0];
+
+    // Example 3: Save inventory or player state here
+    // Note: The '_unit' object is still accessible at this point before deletion
+	// Handle here scoreboard for disconnected players
+
+    // Return false to allow the engine to handle standard unit cleanup
+    false
+}];
+
+
+//Setup difficulty management
 //Setup difficulty management
 if (enableAutoDifficultyBalance==1) then 
 {
@@ -1377,6 +1468,14 @@ publicvariable "missionGenerated";
 /////////////////////////
 ///Init Campaign mode////
 /////////////////////////
+
+if ((missionNameSpace getVariable ["EnableConquestMode", 1] == 1) && (missionNameSpace getVariable ["addAmbientOpforLoc", 1] == 1)) then 
+{
+	[initCityLocation] call RPG_fnc_conquestSetCivilTown;
+	[initBlueforLocation] call RPG_fnc_conquestSetBlueforBase;
+	call RPG_fnc_conquestSave;
+};
+
 
 if (enableCampaignMode) then 
 {
@@ -1420,137 +1519,117 @@ if (enableCampaignMode) then
 
 
 	//Loop until maximum number of possible objective are generated
-	while {sleep 10; (!_maxObjectivesGenerated)} do 
+	if (missionNameSpace getVariable ["campaignExtended",0] == 0) then 
 	{
-		//Is an objective been completed ?
-		if (_objectiveCompletedCounter == floor ((count ((missionNamespace getVariable ["completedObjectives",[]]) + (missionNamespace getVariable ["missionFailedObjectives",[]])))/_numberOfObjectivePerLocation)) then 
+		while {sleep 10; (!_maxObjectivesGenerated)} do 
 		{
-			//Do nothing
-			sleep 30;
-
-		} else 
-		{
-			//Randomize opforFaction if needed
-			if (missionNameSpace getVariable "opforFactionRandomizer" == 1) then 
+			//Is an objective been completed ?
+			if (_objectiveCompletedCounter == floor ((count ((missionNamespace getVariable ["completedObjectives",[]]) + (missionNamespace getVariable ["missionFailedObjectives",[]])))/_numberOfObjectivePerLocation)) then 
 			{
-				opFaction = selectRandom (factionInfos select {_x#4 && !(["air", _x#1] call BIS_fnc_inString) && !(["usaf", _x#1] call BIS_fnc_inString) && !(["_usn", _x#1] call BIS_fnc_inString) && !(["_AA", _x#1] call BIS_fnc_inString)})#1;
-				missionNamespace setVariable ["opforFaction", opFaction, true];
-				checkFinishOpforFaction = false;
+				//Do nothing
+				sleep 30;
 
-				_execFaction = [] execVM 'database\object_db\factionAutomaticExtractor.sqf';
-				waitUntil {isNull _execFaction};
-				waitUntil {checkFinishFaction};
-
-				[opFaction] call parseOpforFaction;
-				waitUntil {checkFinishOpforFaction};
-
-				//Wait initEnvironnement
-				_handleEnvironmentInitialization2 = [] execVM 'initEnvironment.sqf'; 
-				waitUntil {isNull _handleEnvironmentInitialization2};
-				waitUntil {checkfinish};
-
-				baseEnemyMortarGroup = baseEnemyMortarGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseEnemyVehicleGroup = baseEnemyVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseEnemyTurretGroup = ((baseEnemyTurretGroup_db select {_x#1  == opFaction})#0)#0;
-				baseEnemyLightArmoredVehicleGroup = baseEnemyLightArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseEnemyHeavyArmoredVehicleGroup = baseEnemyHeavyArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseEnemyUnarmedChopperGroup = baseEnemyUnarmedChopperGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseEnemyArmedChopperGroup = baseEnemyArmedChopperGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseFixedWingGroup = baseFixedWingGroup_db select {_x select 1  == opFaction} select 0 select 0;
-				baseEnemyFixedWingTransport = enemyFixedWingTransport_db select {_x select 1  == opFaction} select 0 select 0;
-			};
-
-			//Randomize objective locations or not
-			switch (NeedToRandomizePOI) do
+			} else 
 			{
-				//Classic order
-				case 0:
+				//Randomize opforFaction if needed
+				if (missionNameSpace getVariable "opforFactionRandomizer" == 1) then 
 				{
-					[avalaibleTypeOfObj, [PossibleObjectivePosition#0], _numberOfObjectivePerLocation] call generateObjectives;
-					PossibleObjectivePosition = PossibleObjectivePosition - [PossibleObjectivePosition#0];
+					opFaction = selectRandom (factionInfos select {_x#4 && !(["air", _x#1] call BIS_fnc_inString) && !(["usaf", _x#1] call BIS_fnc_inString) && !(["_usn", _x#1] call BIS_fnc_inString) && !(["_AA", _x#1] call BIS_fnc_inString)})#1;
+					missionNamespace setVariable ["opforFaction", opFaction, true];
+					checkFinishOpforFaction = false;
+
+					_execFaction = [] execVM 'database\object_db\factionAutomaticExtractor.sqf';
+					waitUntil {isNull _execFaction};
+					waitUntil {checkFinishFaction};
+
+					[opFaction] call parseOpforFaction;
+					waitUntil {checkFinishOpforFaction};
+
+					//Wait initEnvironnement
+					_handleEnvironmentInitialization2 = [] execVM 'initEnvironment.sqf'; 
+					waitUntil {isNull _handleEnvironmentInitialization2};
+					waitUntil {checkfinish};
+
+					baseEnemyMortarGroup = baseEnemyMortarGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseEnemyVehicleGroup = baseEnemyVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseEnemyTurretGroup = ((baseEnemyTurretGroup_db select {_x#1  == opFaction})#0)#0;
+					baseEnemyLightArmoredVehicleGroup = baseEnemyLightArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseEnemyHeavyArmoredVehicleGroup = baseEnemyHeavyArmoredVehicleGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseEnemyUnarmedChopperGroup = baseEnemyUnarmedChopperGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseEnemyArmedChopperGroup = baseEnemyArmedChopperGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseFixedWingGroup = baseFixedWingGroup_db select {_x select 1  == opFaction} select 0 select 0;
+					baseEnemyFixedWingTransport = enemyFixedWingTransport_db select {_x select 1  == opFaction} select 0 select 0;
 				};
-				//Random order
-				case 1:
+
+				//Randomize objective locations or not
+				if (missionNameSpace getVariable ["campaignExtended",0] == 0) then 
 				{
-					_selectedRandomObjective = selectRandom PossibleObjectivePosition;
-					[avalaibleTypeOfObj, [_selectedRandomObjective], _numberOfObjectivePerLocation] call generateObjectives;
-					PossibleObjectivePosition = PossibleObjectivePosition - [_selectedRandomObjective];
-				};
-				//Closest objective
-				case 2:
-				{
-					//Check if it's the first objective to be generated
-					if (count MissionObjectives == 0 ) then 
-					{	
-						//Case where this is the first objective
-						//Generate objective at first position
-						_randomSelectedObjective = selectRandom PossibleObjectivePosition;
-						[avalaibleTypeOfObj, [_randomSelectedObjective], _numberOfObjectivePerLocation] call generateObjectives;
-						PossibleObjectivePosition = PossibleObjectivePosition - [_randomSelectedObjective];
-					} else 
+					private _lastObjectiveLocation = [];
+					switch (NeedToRandomizePOI) do
 					{
-						//Else generate at the closest position location
-						if (count PossibleObjectivePosition != 0) then 
+						//Classic order
+						case 0:
 						{
-							_selectedPosition = [(MissionObjectives#-1)#3, PossibleObjectivePosition] call getClosest;
-							[avalaibleTypeOfObj, [_selectedPosition], _numberOfObjectivePerLocation] call generateObjectives;
-							PossibleObjectivePosition = PossibleObjectivePosition - [_selectedPosition];
+							_lastObjectiveLocation = PossibleObjectivePosition#0;
+							[avalaibleTypeOfObj, [_lastObjectiveLocation], _numberOfObjectivePerLocation] call generateObjectives;
+							PossibleObjectivePosition = PossibleObjectivePosition - [_lastObjectiveLocation];
 						};
-					};
-				};
-			};
-
-			//Generate opfor FOB in campaign mode
-			if (random 100<25) then {
-
-				//50% chance to generate destroyer or FOB
-				if (random 100 <50) then 
-				{
-					_destroyerProb = 100;
-					if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 1) then 
-					{
-						_destroyerProb = 50; 
-					};
-					if (missionNameSpace getVariable ["enableDestroyerFOB", 1] == 2) then 
-					{
-						_destroyerProb = 0; 
-					};
-
-					if (random 100 < (0+_destroyerProb)) then 
-					{
-						[] execVM 'enemyManagement\generationEngine\generateOpforFOB.sqf';
-
-					} else 
-					{
-						//Add opfor destroyer
-						_resultSearchLoc =  [] call searchLocationWithWaterDepth;
-						if (_resultSearchLoc#1) then 
+						//Random order
+						case 1:
 						{
-							_pos = _resultSearchLoc#0;
-							if (400 < initBlueforLocation distance _pos) then //Spawn at least at 400m from blufor
+							_lastObjectiveLocation = selectRandom PossibleObjectivePosition;
+							[avalaibleTypeOfObj, [_lastObjectiveLocation], _numberOfObjectivePerLocation] call generateObjectives;
+							PossibleObjectivePosition = PossibleObjectivePosition - [_lastObjectiveLocation];
+						};
+						//Closest objective
+						case 2:
+						{
+							//Check if it's the first objective to be generated
+							if (count MissionObjectives == 0 ) then 
+							{	
+								//Case where this is the first objective
+								//Generate objective at first position
+								_lastObjectiveLocation = selectRandom PossibleObjectivePosition;
+								[avalaibleTypeOfObj, [_lastObjectiveLocation], _numberOfObjectivePerLocation] call generateObjectives;
+								PossibleObjectivePosition = PossibleObjectivePosition - [_lastObjectiveLocation];
+							} else 
 							{
-								[_pos] execVM 'enemyManagement\generationEngine\generateDestroyer.sqf';
+								//Else generate at the closest position location
+								if (count PossibleObjectivePosition != 0) then 
+								{
+									_lastObjectiveLocation = [(MissionObjectives#-1)#3, PossibleObjectivePosition] call getClosest;
+									[avalaibleTypeOfObj, [_lastObjectiveLocation], _numberOfObjectivePerLocation] call generateObjectives;
+									PossibleObjectivePosition = PossibleObjectivePosition - [_lastObjectiveLocation];
+								};
 							};
 						};
-					};	
-				};
-			};
+					};
 
-			//Reveal objective to the player
-			if (startIntel == 2) then 
-			{
-				for [{_i = 0}, {_i < maxObjectivesGeneratedSetting}, {_i = _i + 1}] do //Peut être optimisé
+					//Generate opfor FOB in campaign mode
+					//25% Chance
+					if (random 100<25) then {
+						[] call doGenerateFOBOrDestroyer;
+					};
+
+				};
+
+				//Reveal objective to the player
+				if (startIntel == 2) then 
 				{
-					[objNull, [], _mainPlayerSide] execVM 'engine\objectiveManagement\revealObjective.sqf';
+					for [{_i = 0}, {_i < maxObjectivesGeneratedSetting}, {_i = _i + 1}] do //Peut être optimisé
+					{
+						[objNull, [], _mainPlayerSide] execVM 'engine\objectiveManagement\revealObjective.sqf';
+					};
 				};
+
+				//Update objective complete counter
+				_objectiveCompletedCounter = floor ((count ((missionNamespace getVariable ["completedObjectives",[]]) + (missionNamespace getVariable ["missionFailedObjectives",[]])))/_numberOfObjectivePerLocation);
 			};
 
-			//Update objective complete counter
-			_objectiveCompletedCounter = floor ((count ((missionNamespace getVariable ["completedObjectives",[]]) + (missionNamespace getVariable ["missionFailedObjectives",[]])))/_numberOfObjectivePerLocation);
+
+			//Check if there is always avalaible position for new objective
+			_maxObjectivesGenerated = ((count PossibleObjectivePosition) == 0) || (maxObjectivesGeneratedSetting == count MissionObjectives);
 		};
-
-
-		//Check if there is always avalaible position for new objective
-		_maxObjectivesGenerated = ((count PossibleObjectivePosition) == 0) || (maxObjectivesGeneratedSetting == count MissionObjectives);
 	};
+
 };

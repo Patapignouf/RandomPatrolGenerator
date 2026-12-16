@@ -319,7 +319,7 @@ getItembyWarEra = {
 		//Actual Warfare
 		case 3:
 		{	
-			_itemList = ["ACE_NVG_Wide_Black_WP", "ACE_NVG_Wide_WP","ACE_NVG_Wide_Green_WP", "ACE_Sandbag_empty","ItemGPS", "ACE_DAGR", "ACE_microDAGR","B_UavTerminal","ACE_EntrenchingTool","ACE_WaterBottle","ACE_CableTie","ACE_MapTools","ItemCompass","ItemMap","ItemWatch","ACE_RangeTable_82mm","Binocular","ACE_SpraypaintRed","ACE_EarPlugs"];
+			_itemList = ["ACE_NVG_Wide_Black_WP", "ACE_NVG_Wide_WP","ACE_NVG_Wide_Green_WP", "ACE_NVG_Wide_Black", "ACE_NVG_Wide","ACE_NVG_Wide_Green", "ACE_Sandbag_empty","ItemGPS", "ACE_DAGR", "ACE_microDAGR","B_UavTerminal","ACE_EntrenchingTool","ACE_WaterBottle","ACE_CableTie","ACE_MapTools","ItemCompass","ItemMap","ItemWatch","ACE_RangeTable_82mm","Binocular","ACE_SpraypaintRed","ACE_EarPlugs"];
 			if (isClass (configFile >> "CfgPatches" >> "task_force_radio")) then {
 				_defaultRadios = ((factionDefaultRadios_db select {_x#1  == _currentFaction})#0)#0;
 
@@ -338,7 +338,7 @@ getItembyWarEra = {
 		//Future Warfare
 		case 4:
 		{
-			_itemList = ["ACE_NVG_Wide_Black_WP", "ACE_NVG_Wide_WP","ACE_NVG_Wide_Green_WP", "ACE_Sandbag_empty","ItemGPS","ACE_DAGR", "ACE_microDAGR","B_UavTerminal","ACE_EntrenchingTool","ACE_WaterBottle","ACE_CableTie","ACE_MapTools","ItemCompass","ItemMap","ItemWatch","ACE_RangeTable_82mm","Binocular","ACE_SpraypaintRed","ACE_EarPlugs"];
+			_itemList = ["ACE_NVG_Wide_Black_WP", "ACE_NVG_Wide_WP","ACE_NVG_Wide_Green_WP", "ACE_NVG_Wide_Black", "ACE_NVG_Wide","ACE_NVG_Wide_Green", "ACE_Sandbag_empty","ItemGPS","ACE_DAGR", "ACE_microDAGR","B_UavTerminal","ACE_EntrenchingTool","ACE_WaterBottle","ACE_CableTie","ACE_MapTools","ItemCompass","ItemMap","ItemWatch","ACE_RangeTable_82mm","Binocular","ACE_SpraypaintRed","ACE_EarPlugs"];
 			if (isClass (configFile >> "CfgPatches" >> "task_force_radio")) then {
 				_defaultRadios = ((factionDefaultRadios_db select {_x#1  == _currentFaction})#0)#0;
 
@@ -407,6 +407,10 @@ getVirtualUniform = {
 	//diag_log format ["virtualUniformList : %1", virtualUniformList];
 	switch (currentPlayerClass) do
 	{
+		case c_diver:
+			{
+
+			};
 		case c_leader:
 			{
 				//add leader uniform
@@ -487,6 +491,11 @@ getVirtualBackPack = {
 
 	switch (_currentPlayerClass) do
 	{
+		case c_diver:
+			{
+				//Add basic parachute and black backpack
+				_virtualBackpackList = ["B_parachute", "B_AssaultPack_blk"];
+			};
 		case c_drone:
 			{
 				_virtualBackpackList = _virtualBackpackList + (backPackList_db select {_x select 1  == _currentFaction} select 0 select 0);
@@ -1367,7 +1376,7 @@ switchToRole = {
 
 	//Manage player's role
 	//Check if the role is existing and avalaible
-	if ([_caller, _role] call checkRoleAvalaibility && (count (((loadout_db select {_x # 1 == _faction}) # 0 # 0) select {_x#0 == _role}) != 0)) then
+	if ((_caller getVariable ["RPG_CanSwitchRole", true]) && [_caller, _role] call checkRoleAvalaibility && (count (((loadout_db select {_x # 1 == _faction}) # 0 # 0) select {_x#0 == _role}) != 0)) then
 	{
 		//Player is allowed to change role
 		_caller setVariable ["role", _role, true];
@@ -2201,6 +2210,10 @@ getClassInformation = {
 				{
 					_classDescription = localize "STR_RPG_LOADOUT_ROLE_RIFLEMAN";
 				};
+			case c_diver:
+				{
+					_classDescription = localize "STR_RPG_LOADOUT_ROLE_DIVER";
+				};
 			case c_engineer:
 				{
 					_classDescription = localize "STR_RPG_LOADOUT_ROLE_ENGINEER";
@@ -2268,6 +2281,10 @@ getDescClassInformation = {
 			case c_rifleman:
 				{
 					_classDescription = localize "STR_RPG_LOADOUT_ROLE_RIFLEMAN_DESC";
+				};
+			case c_diver:
+				{
+					_classDescription = localize "STR_RPG_LOADOUT_ROLE_DIVER_DESC";
 				};
 			case c_engineer:
 				{

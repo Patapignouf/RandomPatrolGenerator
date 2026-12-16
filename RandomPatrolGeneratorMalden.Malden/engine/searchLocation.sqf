@@ -31,6 +31,94 @@ getRandomCenterLocations =
 	_LocList
 };
 
+searchNearestPlayer = {
+	params ["_searchPos"];
+
+	private _players = allPlayers select { alive _x };
+	if (_players isEqualTo []) exitWith { objNull };
+
+	private _nearestPlayer = _players#0;
+	private _minDist = _searchPos distance _nearestPlayer;
+
+	{
+		private _dist = _searchPos distance _x;
+		if (_dist < _minDist) then {
+			_minDist = _dist;
+			_nearestPlayer = _x;
+		};
+	} forEach _players;
+
+	_nearestPlayer
+};
+
+
+searchPositionInBuildingsAround = {
+	params ["_center", ["_radius", 200]];
+
+	_result = _center;
+	//Garrison BM in a random building
+	private _allBuildings = nearestTerrainObjects [_center, ["house", "FORTRESS", "BUNKER"], _radius, false, true];
+	_allPositions = [];
+	_allBuildings apply {_allPositions append (_x buildingPos -1)};
+
+	if (count _allPositions != 0) then 
+	{
+		_result = (selectRandom _allPositions);
+	};
+	_result
+};
+
+
+
+/*
+    Function: fnc_findClosestPlayerPoint
+    Description: Finds the closest (point, player) pair from a given list of points
+                 and all currently alive players.
+
+    Parameters:
+        0: ARRAY - List of points (positions [x, y, z] or objects)
+
+    Return Value:
+        ARRAY - [closestPoint, closestPlayer, distanceInMeters]
+                Returns [[], objNull, -1] if there are no points or no valid players.
+*/
+
+fnc_findClosestPlayerPoint = {
+    params [["_points", [], [[]]]];
+
+    // Filter valid players (alive)
+    private _players = allPlayers select { alive _x };
+
+    if (_points isEqualTo [] || { _players isEqualTo [] }) exitWith {
+        [[], objNull, -1]
+    };
+
+    private _bestPoint = [];
+    private _bestPlayer = objNull;
+    private _bestDistSqr = 1e39; // Large initial value
+
+    {
+        private _point = _x;
+        // Support both position arrays and objects (e.g., GameLogic, vehicles)
+        private _pointPos = if (_point isEqualType objNull) then { getPosATL _point } else { _point };
+
+        {
+            private _player = _x;
+            private _playerPos = getPosATL _player;
+            private _distSqr = _pointPos distanceSqr _playerPos;
+
+            if (_distSqr < _bestDistSqr) then {
+                _bestDistSqr = _distSqr;
+                _bestPoint = _point;
+                _bestPlayer = _player;
+            };
+        } forEach _players;
+    } forEach _points;
+
+    private _distance = sqrt _bestDistSqr;
+
+    [_bestPoint, _bestPlayer, _distance]
+};
 
 getAllBigLocationsWithBuildings = {
 	_tempAllLocations = [] call getRandomCenterLocations;
@@ -77,6 +165,26 @@ getLocationsAround =
 	} foreach _LocList;
 	
 	_LocList
+};
+
+
+getNearestLocationName = {
+	params ["_thisPosition"];
+	private _result = "";
+	private _LocList = nearestLocations [_thisPosition, ["NameLocal","NameVillage","NameCity","NameCityCapital","CityCenter","Area", "Airport", "Name", "SafetyZone", "StrongpointArea", "Hill"], 400];
+
+	if (count _Loclist != 0) then 
+	{
+		_result = text (_Loclist#0);
+	};
+
+	_result
+};
+
+
+countBuildingsAround = {
+    params ["_pos", ["_radius", 100]];
+    count (nearestTerrainObjects [_pos, ["house", "FORTRESS", "BUNKER", "BUILDING"], _radius, false, true])
 };
 
 getLocationsAroundWithBuilding = 
@@ -153,13 +261,15 @@ getListOfPositionsAroundTarget =
 	_maxDistance = _this select 2;
 	_numberOfPosition = _this select 3;
 	
-	AvalaiblePositions = [];
+	private _AvalaiblePositions = [];
 	
 	for [{_i = 0}, {_i < _numberOfPosition}, {_i = _i + 1}] do
 	{ 
-		AvalaiblePositions pushBack ([_targetPosition, (_minDistance), (_maxDistance), 8, 0, 0.30, 0, [], [[0,0,0],[0,0,0]]] call BIS_fnc_findSafePos);
+		private _tempPos = [_targetPosition, (_minDistance), (_maxDistance), 8, 0, 0.30, 0, [], [[0,0,0],[0,0,0]]] call BIS_fnc_findSafePos;
+		_tempPos pushBack 0;
+		_AvalaiblePositions pushBack (_tempPos);
 	};
-	AvalaiblePositions
+	_AvalaiblePositions
 };
 
 getPositionAroundTargetNoSafeZone = 
@@ -288,7 +398,7 @@ getDepthAtLocation = {
 searchLocationWithWaterDepth = {
 	params [["_numberOfAttempts", 3]];
 
-	_searchResult = [[], false];
+	private _searchResult = [[], false];
 
 	_positionCandidate = [nil, ["ground"]] call BIS_fnc_randomPos; // Ou une position fixe ex: [1200, 4500, 0]
 
@@ -310,42 +420,229 @@ searchLocationWithWaterDepth = {
 
 
 getEdgePoints = {
-	params [["_destination", [0,0,0], [[]], 3]];
-	
-	private _destX = _destination select 0;
-	private _destY = _destination select 1;
-	private _mapSize = worldSize;
-	
-	// Generate a random vector direction
-	private _angle = random 360;
-	private _cos = cos _angle;
-	private _sin = sin _angle;
+    params [
+        ["_destination", [0,0,0], [[]], [2,3]],   // accepte [x,y] et [x,y,z]
+        ["_minLength", 500, [0]]                  // longueur mini du segment (m)
+    ];
 
-	// Prevent division by zero
-	if (abs _cos < 1e-6) then { _cos = 1e-6; };
-	if (abs _sin < 1e-6) then { _sin = 1e-6; };
+    private _mapSize = worldSize;
 
-	private _edgePoints = [];
+    // Ramener la destination dans la carte
+    private _destX = ((_destination select 0) max 0) min _mapSize;
+    private _destY = ((_destination select 1) max 0) min _mapSize;
 
-	// Left Border (x = 0)
-	private _t = (0 - _destX) / _cos;
-	private _y = _destY + _t * _sin;
-	if (_y >= 0 && _y <= _mapSize) then { _edgePoints pushBackUnique [0, _y, 0]; };
+    private _result = [];
 
-	// Right Border (x = mapSize)
-	_t = (_mapSize - _destX) / _cos;
-	_y = _destY + _t * _sin;
-	if (_y >= 0 && _y <= _mapSize) then { _edgePoints pushBackUnique [_mapSize, _y, 0]; };
+    for "_i" from 1 to 20 do {
+        private _angle = random 360;
+        private _minLen = _minLength;
 
-	// Bottom Border (y = 0)
-	_t = (0 - _destY) / _sin;
-	private _x = _destX + _t * _cos;
-	if (_x >= 0 && _x <= _mapSize) then { _edgePoints pushBackUnique [_x, 0, 0]; };
+        // Dernier essai : direction vers le centre de la carte, sans longueur mini
+        if (_i == 20) then {
+            _angle = 90 - ([_destX, _destY] getDir [_mapSize / 2, _mapSize / 2]);
+            _minLen = 0;
+        };
 
-	// Top Border (y = mapSize)
-	_t = (_mapSize - _destY) / _sin;
-	_x = _destX + _t * _cos;
-	if (_x >= 0 && _x <= _mapSize) then { _edgePoints pushBackUnique [_x, _mapSize, 0]; };
+        private _dx = cos _angle;
+        private _dy = sin _angle;
 
-	_edgePoints select [0, 2]
+        // Éviter la division par zéro
+        if (abs _dx < 1e-6) then { _dx = 1e-6 };
+        if (abs _dy < 1e-6) then { _dy = 1e-6 };
+
+        // Intersections de la droite avec les bandes x∈[0,size] et y∈[0,size]
+        private _tx1 = (0 - _destX) / _dx;
+        private _tx2 = (_mapSize - _destX) / _dx;
+        private _ty1 = (0 - _destY) / _dy;
+        private _ty2 = (_mapSize - _destY) / _dy;
+
+        private _tMin = ((_tx1 min _tx2) max (_ty1 min _ty2));
+        private _tMax = ((_tx1 max _tx2) min (_ty1 max _ty2));
+
+        if ((_tMax - _tMin) >= _minLen) exitWith {
+            _result = [
+                [
+                    ((_destX + _tMin * _dx) max 0) min _mapSize,
+                    ((_destY + _tMin * _dy) max 0) min _mapSize,
+                    0
+                ],
+                [
+                    ((_destX + _tMax * _dx) max 0) min _mapSize,
+                    ((_destY + _tMax * _dy) max 0) min _mapSize,
+                    0
+                ]
+            ];
+        };
+    };
+
+    _result
+};
+
+
+/*
+	Function: getAirbaseLocation
+	Locality: run on the SERVER (uses allPlayers + a server-side registry)
+
+	Description:
+		Picks a random location suitable for an air base. Two kinds of
+		locations are considered:
+			1) AIRPORT : any airport defined in the map config (primary or secondary).
+			2) FLAT    : a large, flat, empty, dry area found by random sampling.
+		Every returned location is stored in a registry, so the same place
+		(or a place closer than _minSpacing to a previous one) is never
+		proposed twice.
+
+	Parameters:
+		0: NUMBER - (optional) Radius of the flat/empty area required, in meters.
+					Default: 60
+		1: NUMBER - (optional) Minimum distance between two registered locations, in meters.
+					Default: 1500
+		2: NUMBER - (optional) Probability (0..1) to prefer an airport when one is still available.
+					Default: 0.5
+		3: NUMBER - (optional) Max number of random samples when searching a flat area.
+					Default: 300
+		4: NUMBER - (optional) Minimum distance to any player, in meters.
+					Default: 800
+
+	Returns:
+		ARRAY - Selected position [x, y, 0], or [] if nothing suitable was found.
+
+	Side effects:
+		missionNamespace "AB_usedAirbaseLocations" : registry (array of positions)
+		missionNamespace "AB_lastAirbaseType"      : "AIRPORT" or "FLAT" (type of the last result)
+
+	Notes:
+		- For airports, the returned position is the ILS position defined in the
+		map config (roughly the runway threshold), not the middle of the airfield.
+		- Use AB_lastAirbaseType to decide whether it makes sense to spawn a FOB
+		there (you probably don't want to build a FOB on top of an airport).
+
+	Example:
+		private _pos = [] call getAirbaseLocation;
+		private _pos = [80, 2000, 0.3] call getAirbaseLocation;
+*/
+getAirbaseLocation = {
+	params [
+		["_flatRadius",     60,   [0]],
+		["_minSpacing",     1500, [0]],
+		["_airportChance",  0.5,  [0]],
+		["_maxTries",       300,  [0]],
+		["_minPlayerDist",  800,  [0]]
+	];
+
+	// Registry variables (kept in missionNamespace so they survive between calls)
+	private _registryVar = "AB_usedAirbaseLocations";
+	private _registry    = missionNamespace getVariable [_registryVar, []];
+
+	// ---------------------------------------------------------------------------
+	// Helper: returns true if _pos is farther than _spacing from every registered location
+	// ---------------------------------------------------------------------------
+	private _fnc_isFree = {
+		params ["_pos", "_registry", "_spacing"];
+		(_registry findIf { (_x distance2D _pos) < _spacing }) == -1
+	};
+
+	// ---------------------------------------------------------------------------
+	// Helper: reads every airport (primary + secondary) from the map config
+	// ---------------------------------------------------------------------------
+	private _fnc_getAirports = {
+		private _world = configFile >> "CfgWorlds" >> worldName;
+		private _list  = [];
+
+		// Primary airport
+		private _ils = getArray (_world >> "ilsPosition");
+		if (count _ils >= 2 && { !(_ils isEqualTo [0, 0]) }) then {
+			_list pushBack [_ils select 0, _ils select 1, 0];
+		};
+
+		// Secondary airports
+		private _secondary = _world >> "SecondaryAirports";
+		for "_i" from 0 to ((count _secondary) - 1) do {
+			private _cfg = _secondary select _i;
+			if (isClass _cfg) then {
+				private _p = getArray (_cfg >> "ilsPosition");
+				if (count _p >= 2 && { !(_p isEqualTo [0, 0]) }) then {
+					_list pushBack [_p select 0, _p select 1, 0];
+				};
+			};
+		};
+
+		_list
+	};
+
+	// Airports that are still available (not registered, not next to a player)
+	// (_x is shadowed inside findIf, so the airport is stored in a local variable first)
+	private _freeAirports = (call _fnc_getAirports) select {
+		private _airport = _x;
+		([_airport, _registry, _minSpacing] call _fnc_isFree)
+		&& { (allPlayers findIf { (_x distance2D _airport) < _minPlayerDist }) == -1 }
+	};
+
+	private _selected = [];
+	private _type     = "";
+
+	// ---------------------------------------------------------------------------
+	// 1) Try an airport first (according to _airportChance)
+	// ---------------------------------------------------------------------------
+	if ((count _freeAirports) > 0 && { random 1 < _airportChance }) then {
+		_selected = selectRandom _freeAirports;
+		_type     = "AIRPORT";
+	};
+
+	// ---------------------------------------------------------------------------
+	// 2) Otherwise search a big flat empty area by random sampling
+	// ---------------------------------------------------------------------------
+	if (_selected isEqualTo []) then {
+		private _margin = _flatRadius + 200;               // stay away from map borders
+		private _range  = worldSize - (2 * _margin);
+
+		if (_range > 0) then {
+			for "_i" from 1 to _maxTries do {
+				private _p = [_margin + random _range, _margin + random _range, 0];
+
+				private _ok = !(surfaceIsWater _p)
+					// not too close to a previous location
+					&& { [_p, _registry, _minSpacing] call _fnc_isFree }
+					// not next to a player
+					&& { (allPlayers findIf { (_x distance2D _p) < _minPlayerDist }) == -1 }
+					// flat and free of objects (max gradient 0.1, no water)
+					&& { (count (_p isFlatEmpty [_flatRadius, -1, 0.1, _flatRadius / 2, 0, false, objNull])) > 0 }
+					// no buildings / power lines / walls around
+					&& { (count (nearestTerrainObjects [_p, ["BUILDING", "HOUSE", "POWER LINES", "WALL", "FENCE"], _flatRadius + 20, false])) == 0 };
+
+				// exitWith at loop-body level -> leaves the for loop
+				if (_ok) exitWith {
+					_selected = _p;
+					_type     = "FLAT";
+				};
+			};
+		};
+	};
+
+	// ---------------------------------------------------------------------------
+	// 3) Fallback: flat search failed -> use an airport if one is left
+	// ---------------------------------------------------------------------------
+	if (_selected isEqualTo [] && { (count _freeAirports) > 0 }) then {
+		_selected = selectRandom _freeAirports;
+		_type     = "AIRPORT";
+	};
+
+	// Nothing found at all
+	if (_selected isEqualTo []) exitWith {
+		diag_log "[AB_fnc_findAirbaseLocation] No suitable location found.";
+		[]
+	};
+
+	// ---------------------------------------------------------------------------
+	// Register the location so it is never proposed again
+	// ---------------------------------------------------------------------------
+	_registry pushBack _selected;
+	missionNamespace setVariable [_registryVar, _registry];
+	missionNamespace setVariable ["AB_lastAirbaseType", _type];
+
+	diag_log format ["[AB_fnc_findAirbaseLocation] %1 selected at %2", _type, _selected];
+
+	// Return value
+	_selected
+
 };

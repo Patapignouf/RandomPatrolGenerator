@@ -42,6 +42,17 @@ if (missionNameSpace getVariable ["enableOpforWeaponShop",1] == 1) then
 	paramsToManageNow pushBack ["Text", localize "STR_GUI_BASE_TOKEN", format ["%1", profileNameSpace getVariable ["RPG_UnlockCreditV2", 0]], {	}];
 };
 
+//Add side task panel in RPG menu
+if ((missionNameSpace getVariable "enableChallengeMod") == 1) then 
+{	
+	_type = "No task";
+	if (player getVariable ["RPG_SideTaskType", ""] != "") then 
+	{
+		_type = [(SCR_challenge_current)] call SCR_fnc_challenge_getTitle;
+	};
+	paramsToManageNow pushBack ["Text", "Current Side Task", format ["%1 : %2", _type, player getVariable ["RPG_SideTaskStatus", "None"]], {	}];
+};
+
 
 //Display current task
 _currentTask = player call BIS_fnc_taskCurrent;
@@ -51,84 +62,98 @@ _currentTaskName = "";
 if (_currentTask != "") then 
 {
 	_currentTaskPosition = _currentTask call BIS_fnc_taskDestination;
-	_currentTaskDescriptionArray = _currentTask call BIS_fnc_taskDescription;
-	_currentTaskName = localize (_currentTaskDescriptionArray#1#0);
-	_currentTaskDirection = player getDirVisual _currentTaskPosition;
-	switch (floor (_currentTaskDirection / 30)) do
+	if ((count _currentTaskPosition != 2)) then 
 	{
-		case 11;
-		case 0:
+		_currentTaskDescriptionArray = _currentTask call BIS_fnc_taskDescription;
+		_currentTaskName = localize (_currentTaskDescriptionArray#1#0);
+		_currentTaskDirection = player getDirVisual _currentTaskPosition;
+		switch (floor (_currentTaskDirection / 30)) do
 		{
-			_currentTaskDirectionText = "NORTH";
+			case 11;
+			case 0:
+			{
+				_currentTaskDirectionText = "NORTH";
+			};
+			case 1:
+			{
+				_currentTaskDirectionText = "NORTH EAST";
+			};
+			case 2;	
+			case 3:
+			{
+				_currentTaskDirectionText = "EAST";
+			};
+			case 4:
+			{
+				_currentTaskDirectionText = "SOUTH EAST";
+			};
+			case 5;
+			case 6:
+			{
+				_currentTaskDirectionText = "SOUTH";
+			};
+			case 7:
+			{
+				_currentTaskDirectionText = "SOUTH WEST";
+			};
+			case 8;
+			case 9:
+			{
+				_currentTaskDirectionText = "WEST";
+			};
+			case 10:
+			{
+				_currentTaskDirectionText = "NORTH WEST";
+			};
+			default 
+			{
+				//Impossible
+			};
 		};
-		case 1:
+
+		switch (floor ((player distance _currentTaskPosition)/ 500)) do
 		{
-			_currentTaskDirectionText = "NORTH EAST";
-		};
-		case 2;	
-		case 3:
-		{
-			_currentTaskDirectionText = "EAST";
-		};
-		case 4:
-		{
-			_currentTaskDirectionText = "SOUTH EAST";
-		};
-		case 5;
-		case 6:
-		{
-			_currentTaskDirectionText = "SOUTH";
-		};
-		case 7:
-		{
-			_currentTaskDirectionText = "SOUTH WEST";
-		};
-		case 8;
-		case 9:
-		{
-			_currentTaskDirectionText = "WEST";
-		};
-		case 10:
-		{
-			_currentTaskDirectionText = "NORTH WEST";
-		};
-		default 
-		{
-			//Impossible
+			case 0:
+			{
+				_currentTaskDistanceText = "Very Close";
+			};
+			case 1:
+			{
+				_currentTaskDistanceText = "Close";
+			};
+			case 2:
+			{
+				_currentTaskDistanceText = "Moderate Distance";
+			};
+			case 3:
+			{
+				_currentTaskDistanceText = "Far";
+			};
+			case 4:
+			{
+				_currentTaskDistanceText = "Quite Far";
+			};
+			default
+			{
+				_currentTaskDistanceText = "Distant";
+			};
 		};
 	};
 
-	switch (floor ((player distance _currentTaskPosition)/ 500)) do
-	{
-		case 0:
-		{
-			_currentTaskDistanceText = "Very Close";
-		};
-		case 1:
-		{
-			_currentTaskDistanceText = "Close";
-		};
-		case 2:
-		{
-			_currentTaskDistanceText = "Moderate Distance";
-		};
-		case 3:
-		{
-			_currentTaskDistanceText = "Far";
-		};
-		case 4:
-		{
-			_currentTaskDistanceText = "Quite Far";
-		};
-		default
-		{
-			_currentTaskDistanceText = "Distant";
-		};
-	};
 } else 
 {
  	_currentTaskName = "Nothing assigned";
 	_currentTaskDirectionText = "Unknown";
+};
+
+
+//Add side task panel in RPG menu
+if (missionNameSpace getVariable ["enableAccuracyTrack", 1] == 1) then 
+{	
+	private _type = "No stats";
+	private _acc = player getVariable ["RPG_Accuracy", 0];
+
+	paramsToManageNow pushBack ["Text", "Accuracy", format ["%1 %%",  _acc], {	}];
 };
 
 	

@@ -48,7 +48,30 @@ switch (_mode) do
 		if (enableArmoredVehicle) then 
 		{
 			{
-				_price = 700;
+				//Adjust vehicle price depending of type of armored vehicle
+				_armoredVehicleType = [_x] call getArmoredType;
+				_armoredPrice = 700;
+				switch (_armoredVehicleType) do
+				{
+					case "APC":
+					{
+						_armoredPrice = 500;
+					};
+					case "Tank Destroyer":
+					{
+						_armoredPrice = 700;
+					};
+					case "Tank":
+					{
+						_armoredPrice = 900;
+					};
+					default
+					{
+						_armoredPrice = 700; // Default armored price
+					};
+				};
+
+				_price = _armoredPrice;
 				_vehicleName = getText (configFile >> "cfgVehicles" >> _x >> "displayName");
 				_vehiclePicture = getText (configFile >> "cfgVehicles" >> _x >> "picture");
 				_ind = _lnbEntries lnbAddRow ["", _vehicleName, "Armored vehicle", str _price];
@@ -272,6 +295,28 @@ _buttonOK ctrlAddEventHandler[ "ButtonClick",
 								//Reduce avalaible spawn counter
 								missionNamespace setVariable [_VehicleAvalaibleSpawnName, _bluforVehicleAvalaibleSpawnCounter-_vehiclePriceToSpawn, true];
 								hint format ["A %2 has spawned, %1 avdvanced spawn credit left.", _bluforVehicleAvalaibleSpawnCounter-_vehiclePriceToSpawn, _vehicleNameToSpawn];
+
+								//Nudge code from DRO to move boat stuck on beach
+								[
+									_spawnedVehicle,
+									[
+										"Nudge",  
+										{  
+											_dir = [(_this select 1), (_this select 0)] call BIS_fnc_dirTo;  
+											//_nudgePos = [(getPos (_this select 0)), 2, _dir] call dro_extendPos;  
+											(_this select 0) setVelocity [(sin _dir)*3, (cos _dir)*3, 0.5];	
+										},  
+										nil,  
+										6,  
+										false,  
+										false,  
+										"",  
+										"(_this distance _target < 8) && (vehicle _this == _this)"
+									]
+								] remoteExec ["addAction", 0, true];
+
+								//Place boat marker
+								[["Boats","ColorBlue","hd_pickup_noShadow",selectedLoc, blufor], 'objectGenerator\doGenerateMarker.sqf'] remoteExec ['BIS_fnc_execVM', blufor];
 							};
 						};
 					} else 
