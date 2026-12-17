@@ -22,7 +22,11 @@ params ["_deployableFOBItem", "_deployableFOBMounted"];
 		if (_caller distance initBlueforLocation > 100) then 
 		{
 			//Spawn advanced FOB
-			[_object, _avalaibleOutpost] call doSpawnAdvancedFOB;
+			[[_object, _avalaibleOutpost], {
+				params ["_object", "_avalaibleOutpost"];
+				[_object, _avalaibleOutpost] call doSpawnAdvancedFOB;
+			}] remoteExec ["spawn", 2];
+			
 		} else {
 			hint "Too close from base";
 		};
