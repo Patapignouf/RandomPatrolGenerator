@@ -46,7 +46,7 @@ bluforArmoredVehicle_2035_PataCompany = [
 
 bluforUnarmedVehicleChopper_2035_PataCompany = [
 	selectRandom ["B_A_Heli_light_03_unarmed_F", "B_Heli_Light_01_F", "B_ION_Heli_Light_02_unarmed_lxWS"],
-	selectRandom ["Aegis_B_A_Heli_Transport_02_F", "B_Heli_Transport_03_unarmed_F"]
+	selectRandom ["Aegis_B_A_Heli_Transport_02_F", "B_Heli_Transport_03_unarmed_F", "B_ION_Heli_Light_02_unarmed_lxWS"]
 ];
 
 bluforArmedChopper_2035_PataCompany = [
@@ -90,7 +90,6 @@ bluforFixedWing_2035_PataCompany = [
 		"Aegis_B_E_Plane_Fighter_04_F",
 		"B_T_Plane_CAS_01_dynamicLoadout_F",
 		"I_Plane_Fighter_03_dynamicLoadout_F",
-		"B_ION_Heli_Light_02_unarmed_lxWS",
 		"B_W_VTOL_01_armed_F"
 	]
 ];
