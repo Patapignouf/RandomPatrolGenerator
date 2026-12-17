@@ -8,6 +8,7 @@ setPlayerRespawnTime 99999999; //Init respawn time
 
 #include "engine\modManager.sqf"
 #include "database\missionParameters.sqf"
+#include "database\object_db\factionsBaseFunctions.sqf"
 #include "enemyManagement\behaviorEngine\unitsBehaviorFunctions.sqf"
 #include "engine\searchLocation.sqf"
 #include "engine\hintManagement\customDialog.sqf"
@@ -17,7 +18,6 @@ setPlayerRespawnTime 99999999; //Init respawn time
 #include "enemyManagement\generationEngine\generateCivDialogs.sqf";
 #include "objectGenerator\generationFunction.sqf";
 #include "engine\objectiveManagement\conquestMode.sqf"
-
 
 call compile preprocessFileLineNumbers "engine\challengeSystem.sqf";
 
